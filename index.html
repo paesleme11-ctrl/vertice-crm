@@ -1,12 +1,707 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8">
-  <meta http-equiv="refresh" content="0; url=./cliente.html">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="robots" content="noindex">
-  <title>Vértice CRM</title>
-  <script>location.replace('./cliente.html'+location.search+location.hash)</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#e8546a">
+<title>Luluzices CRM</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Luluzices CRM — linguagem visual: fundo neutro, superfícies limpas, UMA cor de destaque (rosa da marca) */
+:root{
+  --bg:#f6f4f2; --surface:#fff; --surface-2:#faf8f7; --ink:#1f1a1c; --ink-2:#4b4247; --muted:#7a6f74; --line:#ece7e4;
+  --accent:#e8546a; --accent-dark:#c23650; --accent-soft:#fdeef0;
+  --ok:#2f8f6b; --warn:#b7791f; --bad:#c0392b; --info:#3b6fb6; --purple:#7a5bb5;
+  --radius:14px; --radius-sm:10px; --shadow:0 1px 2px rgba(31,26,28,.04),0 6px 20px rgba(31,26,28,.05);
+  --font:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:14.5px/1.5 var(--font);-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+.hidden{display:none!important}
+
+/* login */
+.login{min-height:100vh;display:grid;place-items:center;padding:20px}
+.login-card{width:min(400px,100%);background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:28px;box-shadow:var(--shadow)}
+.login-card h1{font-size:22px;margin:6px 0 4px}
+.login-card p{color:var(--muted);margin:0 0 18px}
+.logo{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:17px}
+.logo i{width:34px;height:34px;border-radius:10px;background:var(--accent);color:#fff;display:grid;place-items:center;font-style:normal;font-size:17px}
+
+/* estrutura */
+.app{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+.side{background:var(--surface);border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
+.side .logo{padding:6px 10px 16px}
+.nav{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:var(--radius-sm);color:var(--ink-2);font-weight:600;cursor:pointer;border:0;background:none;text-align:left;width:100%}
+.nav:hover{background:var(--surface-2)}
+.nav.ativo{background:var(--accent-soft);color:var(--accent-dark)}
+.nav .ic{width:20px;text-align:center}
+.side .rodape{margin-top:auto;padding:10px;font-size:12px;color:var(--muted);border-top:1px solid var(--line)}
+.side .rodape button{margin-top:6px}
+.main{padding:22px 26px 40px;min-width:0}
+.topo{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.topo h2{margin:0;font-size:24px;letter-spacing:-.3px}
+.topo .sub{color:var(--muted);font-size:13px;margin-top:2px}
+
+/* componentes */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.card-h{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 18px 0}
+.card-h h3{margin:0;font-size:15px}
+.card-b{padding:14px 18px 18px}
+.grid{display:grid;gap:16px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(190px,1fr));margin-bottom:16px}
+.kpi{padding:16px 18px}
+.kpi small{display:block;color:var(--muted);font-weight:600;font-size:12.5px}
+.kpi b{display:block;font-size:30px;letter-spacing:-.6px;margin-top:4px}
+.kpi span{color:var(--muted);font-size:12px}
+.duas{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+@media(max-width:980px){.duas{grid-template-columns:1fr}}
+.btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:var(--radius-sm);padding:9px 14px;font-weight:600;cursor:pointer}
+.btn:hover{background:var(--surface-2)}
+.btn.principal{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.principal:hover{background:var(--accent-dark)}
+.btn.pequeno{padding:6px 10px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.input,select.input{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:var(--radius-sm);padding:9px 12px}
+.input:focus{outline:2px solid #e8546a44;border-color:var(--accent)}
+.muted{color:var(--muted);font-size:12.5px}
+.linha{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.linha:last-child{border-bottom:0}
+.vazio{color:var(--muted);padding:18px 0;text-align:center}
+.aviso{background:var(--accent-soft);border:1px solid #f6cdd3;border-radius:var(--radius-sm);padding:10px 14px;font-size:13px;margin-bottom:14px}
+.tag{display:inline-block;background:var(--surface-2);border:1px solid var(--line);border-radius:7px;padding:2px 8px;font-size:11.5px;margin:2px 4px 2px 0;color:var(--ink-2)}
+.tag.alerta{background:#fff7e6;border-color:#f3dfb2;color:#7a5a12}
+
+/* etapa: neutro com um ponto de cor (menos cores competindo) */
+.etapa{display:inline-flex;align-items:center;gap:7px;font-weight:600;font-size:12.5px;white-space:nowrap}
+.etapa::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.e-NOVO_CONTATO::before,.e-EM_ATENDIMENTO::before{background:var(--info)}
+.e-ORCAMENTO_ENVIADO::before{background:var(--warn)}
+.e-AGUARDANDO_CLIENTE::before{background:var(--purple)}
+.e-AGUARDANDO_EMPRESA::before{background:var(--accent)}
+.e-VENDA_CONCLUIDA::before{background:var(--ok)}
+.e-PERDIDO::before{background:#a89fa3}
+.e-EM_ANALISE::before{background:var(--bad)}
+
+/* funil */
+.funil-linha{display:grid;grid-template-columns:150px 1fr 36px;gap:12px;align-items:center;padding:6px 6px;margin:0 -6px;border-radius:8px;cursor:pointer;font-size:13.5px}
+.funil-linha:hover{background:var(--surface-2)}
+.barra{height:9px;border-radius:6px;background:var(--surface-2);overflow:hidden}
+.barra i{display:block;height:100%;background:var(--accent);border-radius:6px;min-width:2px}
+.funil-linha b{text-align:right}
+
+/* tabela */
+.tabela-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;color:var(--muted);font-weight:600;font-size:12px;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.clicavel{cursor:pointer}
+tr.clicavel:hover td{background:var(--surface-2)}
+.filtros{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.filtros .input{width:auto;min-width:200px}
+
+/* gaveta do cliente */
+.sombra{position:fixed;inset:0;background:rgba(31,26,28,.38);z-index:50;display:flex;justify-content:flex-end}
+.gaveta{width:min(560px,100%);height:100%;background:var(--surface);overflow:auto;padding:22px;box-shadow:-10px 0 40px rgba(0,0,0,.12)}
+.gaveta h3{margin:0;font-size:20px}
+.sec{margin-top:18px}
+.sec h4{margin:0 0 8px;font-size:11.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted)}
+.msg{padding:8px 12px;margin:5px 0;border-radius:12px;font-size:13.5px;max-width:92%;background:var(--surface-2);border:1px solid var(--line)}
+.msg.empresa{margin-left:auto;background:var(--accent-soft);border-color:#f6cdd3}
+.msg small{display:block;color:var(--muted);font-size:11px}
+.form-linha{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+/* agente */
+.pilula{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;font-weight:600;font-size:13px;background:var(--surface-2);border:1px solid var(--line)}
+.pilula i{width:9px;height:9px;border-radius:50%;background:#a89fa3}
+.pilula.on i{background:var(--ok)}
+.pilula.off i{background:var(--bad)}
+.toasts{position:fixed;right:16px;bottom:16px;display:grid;gap:8px;z-index:100}
+.toast{background:var(--ink);color:#fff;padding:11px 16px;border-radius:11px;font-size:13.5px;box-shadow:var(--shadow);max-width:340px}
+.toast.erro{background:var(--bad)}
+
+/* celular: menu embaixo */
+@media(max-width:760px){
+  .app{grid-template-columns:1fr}
+  .side{position:fixed;bottom:0;left:0;right:0;top:auto;height:auto;flex-direction:row;justify-content:space-around;padding:6px;border-right:0;border-top:1px solid var(--line);z-index:40}
+  .side .logo,.side .rodape{display:none}
+  .nav{flex-direction:column;gap:2px;padding:6px 4px;font-size:11px;text-align:center;justify-content:center}
+  .main{padding:16px 14px 90px}
+  .funil-linha{grid-template-columns:110px 1fr 30px}
+  .topo h2{font-size:21px}
+}
+
+</style>
 </head>
-<body><p>Abrindo o <a href="./cliente.html">painel do cliente</a>…</p></body>
+<body>
+<div id="app"><div class="login"><div class="login-card"><div class="logo"><i>L</i> Luluzices CRM</div><p style="margin-top:14px">Carregando…</p></div></div></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script>
+/* Luluzices CRM + Agente — aplicativo independente (projeto Firebase próprio: luluzices-crm).
+   Regra de ouro: LER POUCO. Nada de escutar coleções inteiras; cada tela lê só o que mostra. */
+(function () {
+  'use strict';
+  const firebaseConfig = {
+    apiKey: "AIzaSyDdH7xxpRB_zNQosthF2XMkajFTF3_DaPg",
+    authDomain: "luluzices-crm.firebaseapp.com",
+    projectId: "luluzices-crm",
+    storageBucket: "luluzices-crm.firebasestorage.app",
+    messagingSenderId: "1095780884175",
+    appId: "1:1095780884175:web:a5f0615694748a116561ba"
+  };
+  const EMAIL_ADMIN = 'paesleme11@gmail.com'; // as regras do Firestore também só deixam este e-mail entrar
+  const E = { NOVO_CONTATO: 'NOVO_CONTATO', EM_ATENDIMENTO: 'EM_ATENDIMENTO', ORCAMENTO_ENVIADO: 'ORCAMENTO_ENVIADO', AGUARDANDO_CLIENTE: 'AGUARDANDO_CLIENTE', AGUARDANDO_EMPRESA: 'AGUARDANDO_EMPRESA', VENDA_CONCLUIDA: 'VENDA_CONCLUIDA', PERDIDO: 'PERDIDO', EM_ANALISE: 'EM_ANALISE' };
+  const CONFIG = { atencaoHoras: 24 };
+  const NOME = { NOVO_CONTATO: 'Novo contato', EM_ATENDIMENTO: 'Em atendimento', ORCAMENTO_ENVIADO: 'Orçamento enviado', AGUARDANDO_CLIENTE: 'Aguardando cliente', AGUARDANDO_EMPRESA: 'Aguardando empresa', VENDA_CONCLUIDA: 'Venda concluída', PERDIDO: 'Perdido', EM_ANALISE: 'Em análise' };
+  const FLAGS = {
+    venda_sem_comprovante: 'Aceitou comprar, mas sem comprovante', comprovante_nao_verificado: 'Comprovante em imagem — conferir',
+    perdido_trecho_fraco: 'Desistência não ficou clara', perdido_sem_prova: 'Desistência sem prova', venda_sem_prova: 'Venda sem prova',
+    confianca_baixa: 'Confiança baixa — revisar', valor_nao_encontrado_nas_mensagens: 'Valor não confirmado nas mensagens',
+    possivel_regressao_requer_revisao: 'Cliente já comprou — revisar', etapa_manual_preservada: 'Etapa manual mantida',
+    orcamento_sem_valor: 'Orçamento sem valor', evidencia_inexistente: 'Evidência inválida da IA',
+  };
+  const PAGINA = 30, PAGINA_FILTRO = 100, VALIDADE_MS = 5 * 60000;
+
+  // ---- Cálculo do relatório: cópia GERADA de src/relatorio.js (usada só para os dados de demonstração) ----
+  
+
+
+const FMT_DIA = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' });
+// Dia (AAAA-MM-DD) no horário de Brasília.
+const diaKey = (ts) => FMT_DIA.format(new Date(ts));
+
+// Por que um cliente precisa de acompanhamento (ou null). Usado no relatório E gravado em cada contato (campo "atencao"),
+// para o CRM listar as oportunidades com uma consulta barata, sem ler todos os clientes.
+function motivoAtencao(c, agora, cfg = CONFIG) {
+  const horasDesde = (iso) => (agora - new Date(iso).getTime()) / 3600000;
+  if (c.etapa === E.ORCAMENTO_ENVIADO && c.ultimaInteracaoEm && horasDesde(c.ultimaInteracaoEm) >= cfg.atencaoHoras) return 'orcamento';
+  if (c.etapa === E.AGUARDANDO_CLIENTE && c.ia?.cliente_prometeu_retornar) return 'retorno';
+  if (c.etapa === E.AGUARDANDO_EMPRESA) return 'equipe';
+  if (c.etapa === E.EM_ANALISE) return 'analise';
+  return null;
+}
+const TEXTO_ATENCAO = { orcamento: 'Orçamento enviado, sem resposta', retorno: 'Prometeu retornar', equipe: 'Aguardando a equipe', analise: 'Precisa de revisão humana' };
+
+const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+
+// Tudo é CONTADO a partir dos registros (contatos e histórico). Nada é estimado.
+function calcularRelatorio({ contatos, historico, dia, agora, cfg = CONFIG }) {
+  const noDia = (iso) => iso && diaKey(iso) === dia;
+  const unicos = (lista) => new Set(lista.map((h) => h.telefone)).size;
+
+  const conversasRecebidas = contatos.filter((c) => c.diasClienteEscreveu?.includes(dia)).length;
+  const novosContatos = contatos.filter((c) => noDia(c.primeiroContatoEm)).length;
+  const orcamentosEnviados = contatos.filter((c) => noDia(c.orcamentoEnviadoEm)).length;
+  const vendasConcluidas = unicos(historico.filter((h) => h.para === E.VENDA_CONCLUIDA && noDia(h.em)));
+  const perdidos = unicos(historico.filter((h) => h.para === E.PERDIDO && noDia(h.em)));
+
+  const porEtapa = Object.fromEntries(Object.values(E).map((e) => [e, 0]));
+  for (const c of contatos) if (c.etapa && porEtapa[c.etapa] !== undefined) porEtapa[c.etapa]++;
+
+  const cont = { orcamento: 0, retorno: 0, equipe: 0, analise: 0 };
+  for (const c of contatos) { const m = motivoAtencao(c, agora, cfg); if (m) cont[m]++; }
+  const orcamentoSemResposta = cont.orcamento, prometeramRetornar = cont.retorno, aguardandoEquipe = cont.equipe, emAnalise = cont.analise;
+
+  // Conversão: contatos que chegaram nos últimos 30 dias, e quantos chegaram em cada etapa.
+  const limite = agora - 30 * 86400000;
+  const recentes = contatos.filter((c) => c.primeiroContatoEm && new Date(c.primeiroContatoEm).getTime() >= limite);
+  const venderam = new Set(historico.filter((h) => h.para === E.VENDA_CONCLUIDA).map((h) => h.telefone));
+  const comOrc = recentes.filter((c) => c.orcamentoEnviadoEm).length;
+  const comVenda = recentes.filter((c) => venderam.has(c.telefone)).length;
+  const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : null);
+  const conversao = {
+    janelaDias: 30,
+    contatos: recentes.length,
+    comOrcamento: comOrc,
+    comVenda,
+    contatoParaOrcamentoPct: pct(comOrc, recentes.length),
+    orcamentoParaVendaPct: pct(comVenda, comOrc),
+    contatoParaVendaPct: pct(comVenda, recentes.length),
+  };
+
+  const numeros = {
+    dia, conversasRecebidas, novosContatos, orcamentosEnviados, vendasConcluidas, perdidos,
+    aguardandoCliente: porEtapa[E.AGUARDANDO_CLIENTE], aguardandoEmpresa: aguardandoEquipe,
+    porEtapa, atencao: { orcamentoSemResposta, prometeramRetornar, aguardandoEquipe, emAnalise }, conversao,
+  };
+  return { ...numeros, texto: textoRelatorio(numeros) };
+}
+
+function textoRelatorio(n) {
+  const [a, m, d] = n.dia.split('-');
+  const linhas = [`RELATÓRIO COMERCIAL — ${d}/${m}`, ''];
+  linhas.push(`${plural(n.conversasRecebidas, 'conversa recebida', 'conversas recebidas')}.`);
+  linhas.push(`${plural(n.orcamentosEnviados, 'orçamento enviado', 'orçamentos enviados')}.`);
+  linhas.push(`${plural(n.aguardandoCliente, 'cliente aguardando retorno', 'clientes aguardando retorno')}.`);
+  linhas.push(`${plural(n.vendasConcluidas, 'venda identificada', 'vendas identificadas')}.`);
+  const pontos = [];
+  const x = n.atencao;
+  if (x.orcamentoSemResposta) pontos.push(`${plural(x.orcamentoSemResposta, 'cliente recebeu orçamento e ainda não respondeu', 'clientes receberam orçamento e ainda não responderam')}.`);
+  if (x.prometeramRetornar) pontos.push(`${plural(x.prometeramRetornar, 'cliente prometeu retornar', 'clientes prometeram retornar')}.`);
+  if (x.aguardandoEquipe) pontos.push(`${plural(x.aguardandoEquipe, 'cliente está aguardando informações da equipe', 'clientes estão aguardando informações da equipe')}.`);
+  if (x.emAnalise) pontos.push(`${plural(x.emAnalise, 'conversa precisa de revisão humana', 'conversas precisam de revisão humana')}.`);
+  linhas.push('', 'Pontos de atenção:');
+  if (pontos.length) pontos.forEach((p) => linhas.push(`* ${p}`));
+  else linhas.push('* Nenhum ponto de atenção.');
+  return linhas.join('\n');
+}
+
+  // ---- fim da cópia ----
+
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const FMT = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const quando = (iso) => (iso ? FMT.format(new Date(iso)) : '—');
+  const fmtTel = (t) => { const m = /^55(\d{2})(\d{5})(\d{4})$/.exec(t || ''); return m ? `+55 (${m[1]}) ${m[2]}-${m[3]}` : (/^(imp|bsuid)-/.test(t || '') ? 'sem telefone' : esc(t)); };
+  const moeda = (v) => (v == null ? '—' : Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }));
+  const etapaHtml = (e) => `<span class="etapa e-${esc(e)}">${esc(NOME[e] || e || 'Sem etapa')}</span>`;
+  const buscaNorm = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+  const dataBR = (dia) => String(dia || '').split('-').reverse().join('/');
+
+  let auth, db, FV, FP;
+  const state = {
+    user: null, aba: 'geral', erro: null,
+    stats: null, statsDemo: false, oportunidades: [], geralEm: 0,
+    clientes: [], cursor: null, temMais: false, filtroEtapa: '', busca: '', clientesEm: 0,
+    relDia: null, relDoc: null,
+    cfg: null, vivo: null, comandos: [], analises: [], agenteEm: 0,
+    abrir: null, historicoAbrir: [], msgsAbrir: null,
+    timers: [], unsubComando: null,
+  };
+  const root = () => document.getElementById('app');
+  const toast = (msg, tipo) => {
+    const area = document.getElementById('toasts'); if (!area) return;
+    const t = document.createElement('div'); t.className = 'toast' + (tipo === 'erro' ? ' erro' : ''); t.textContent = msg; area.appendChild(t);
+    setTimeout(() => t.remove(), 4200);
+  };
+  const erroTexto = (e) => (e && e.code === 'permission-denied' ? 'Sem permissão. Entre com o e-mail de administrador e confira se as regras do Firestore foram publicadas.' : 'Não foi possível carregar (' + ((e && (e.code || e.message)) || 'erro') + ').');
+
+  // ---------- login ----------
+  function desenharLogin(msg) {
+    root().innerHTML = `<div class="login"><form class="login-card" id="form-login" novalidate>
+      <div class="logo"><i>L</i> Luluzices CRM</div>
+      <h1>Entrar</h1><p>Acesso restrito à equipe.</p>
+      <label class="muted" for="login-email">E-mail</label><input class="input" id="login-email" type="email" autocomplete="username" style="margin:4px 0 12px">
+      <label class="muted" for="login-senha">Senha</label><input class="input" id="login-senha" type="password" autocomplete="current-password" style="margin:4px 0 14px">
+      ${msg ? `<div class="aviso">${esc(msg)}</div>` : ''}
+      <button class="btn principal" style="width:100%;justify-content:center" type="submit">Entrar</button></form></div><div class="toasts" id="toasts"></div>`;
+  }
+  function desenharBloqueado(email) {
+    root().innerHTML = `<div class="login"><div class="login-card"><div class="logo"><i>L</i> Luluzices CRM</div><h1>Acesso restrito</h1><p>${esc(email)} não tem acesso a este sistema.</p><button class="btn principal" data-acao="sair">Sair</button></div></div>`;
+  }
+  async function entrar(ev) {
+    ev.preventDefault();
+    const email = document.getElementById('login-email').value.trim(), senha = document.getElementById('login-senha').value;
+    if (!email || !senha) { desenharLogin('Informe o e-mail e a senha.'); return; }
+    try { await auth.signInWithEmailAndPassword(email, senha); } catch (e) {
+      const m = { 'auth/invalid-credential': 'E-mail ou senha incorretos.', 'auth/wrong-password': 'E-mail ou senha incorretos.', 'auth/user-not-found': 'E-mail ou senha incorretos.', 'auth/too-many-requests': 'Muitas tentativas. Aguarde alguns minutos.', 'auth/invalid-email': 'E-mail inválido.' }[e && e.code];
+      desenharLogin(m || 'Não foi possível entrar. Confira a conexão.');
+    }
+  }
+
+  // ---------- estrutura ----------
+  const ABAS = [['geral', '◧', 'Visão geral'], ['clientes', '☰', 'Clientes'], ['relatorio', '❏', 'Relatório'], ['agente', '⚙', 'Agente']];
+  function desenharApp() {
+    root().innerHTML = `<div class="app">
+      <aside class="side"><div class="logo"><i>L</i> Luluzices CRM</div>
+        ${ABAS.map(([k, ic, n]) => `<button class="nav" data-aba="${k}"><span class="ic">${ic}</span>${n}</button>`).join('')}
+        <div class="rodape">${esc(state.user.email)}<br><button class="btn pequeno" data-acao="sair">Sair</button></div></aside>
+      <main class="main" id="conteudo"></main></div><div id="gaveta-area"></div><div class="toasts" id="toasts"></div>`;
+  }
+  function marcarNav() { document.querySelectorAll('.nav').forEach((n) => n.classList.toggle('ativo', n.dataset.aba === state.aba)); }
+
+  async function irPara(aba, opcoes = {}) {
+    state.aba = aba; state.erro = null; marcarNav();
+    try { location.hash = '#' + aba; } catch (e) { /* sem hash */ }
+    if (aba === 'geral') await carregarGeral(opcoes.forcar);
+    else if (aba === 'clientes') await carregarClientes(true, opcoes.forcar);
+    else if (aba === 'relatorio') await carregarRelatorio();
+    else if (aba === 'agente') await carregarAgente(opcoes.forcar);
+    desenharConteudo();
+  }
+
+  // ---------- carregamento (cada tela lê só o que mostra) ----------
+  const fresco = (t) => t && (Date.now() - t) < VALIDADE_MS;
+  async function carregarGeral(forcar) {
+    if (!forcar && fresco(state.geralEm)) return;
+    try {
+      const [atual, ops] = await Promise.all([db.collection('ic_stats').doc('atual').get(), db.collection('ic_contatos').where('atencao', '==', true).limit(20).get()]);
+      let stats = atual.exists ? atual.data() : null, demo = false;
+      if (!stats) { const d = await db.collection('ic_stats').doc('demo').get(); if (d.exists) { stats = d.data(); demo = true; } }
+      state.stats = stats; state.statsDemo = demo; state.oportunidades = ops.docs.map((d) => d.data()); state.geralEm = Date.now();
+    } catch (e) { state.erro = erroTexto(e); }
+  }
+
+  async function buscarServidor(termo) {
+    const t = termo.trim(); if (!t) return [];
+    const digitos = t.replace(/\D/g, '');
+    const col = db.collection('ic_contatos');
+    const consultas = [];
+    if (digitos.length >= 4 && digitos.length >= t.replace(/\s/g, '').length - 3) {
+      for (const p of new Set([digitos, '55' + digitos])) consultas.push(col.orderBy(FP.documentId()).startAt(p).endAt(p + '\uf8ff').limit(20).get());
+    } else {
+      const q = buscaNorm(t); consultas.push(col.orderBy('nomeBusca').startAt(q).endAt(q + '\uf8ff').limit(20).get());
+    }
+    const res = await Promise.all(consultas);
+    const vistos = new Map(); res.forEach((s) => s.docs.forEach((d) => vistos.set(d.id, d.data())));
+    return [...vistos.values()];
+  }
+
+  async function carregarClientes(reset, forcar) {
+    if (reset && !forcar && fresco(state.clientesEm) && state.clientes.length && !state.busca) return;
+    try {
+      if (reset) { state.clientes = []; state.cursor = null; state.temMais = false; }
+      if (state.busca) { state.clientes = await buscarServidor(state.busca); state.temMais = false; state.clientesEm = Date.now(); return; }
+      let q = db.collection('ic_contatos'); let tam = PAGINA;
+      if (state.filtroEtapa) { q = q.where('etapa', '==', state.filtroEtapa); tam = PAGINA_FILTRO; } // sem ordenar no servidor: evita criar índice
+      else q = q.orderBy('ultimaInteracaoEm', 'desc');
+      if (state.cursor) q = q.startAfter(state.cursor);
+      const snap = await q.limit(tam).get();
+      const novos = snap.docs.map((d) => d.data());
+      state.clientes = state.clientes.concat(novos).sort((a, b) => String(b.ultimaInteracaoEm || '').localeCompare(String(a.ultimaInteracaoEm || '')));
+      state.cursor = snap.docs.length ? snap.docs[snap.docs.length - 1] : state.cursor;
+      state.temMais = snap.docs.length === tam; state.clientesEm = Date.now();
+    } catch (e) { state.erro = erroTexto(e); }
+  }
+
+  async function carregarRelatorio(dia) {
+    const d = dia || state.relDia || (state.stats && state.stats.dia) || diaKey(Date.now());
+    state.relDia = d;
+    try { const s = await db.collection('ic_relatorios').doc(d).get(); state.relDoc = s.exists ? s.data() : null; } catch (e) { state.erro = erroTexto(e); }
+  }
+
+  const agenteOnline = () => !!(state.vivo && state.vivo.online && (Date.now() - new Date(state.vivo.ultimoSinalEm).getTime()) < 3 * 60000);
+  const comandoAtivo = () => state.comandos.find((c) => (c.status === 'pendente' || c.status === 'executando') && (Date.now() - new Date(c.criadoEm).getTime()) < 15 * 60000);
+  async function pollVivo() {
+    try { const s = await db.collection('ic_config').doc('vivo').get(); state.vivo = s.exists ? s.data() : null; state.vivoEm = Date.now(); atualizarPilula(); } catch (e) { /* offline: mantém o último */ }
+  }
+  async function carregarAgente(forcar) {
+    if (!forcar && fresco(state.agenteEm)) return;
+    try {
+      const [cfg, vivo, cmds, an] = await Promise.all([
+        db.collection('ic_config').doc('agente').get(), db.collection('ic_config').doc('vivo').get(),
+        db.collection('ic_comandos').orderBy('criadoEm', 'desc').limit(3).get(), db.collection('ic_analises').orderBy('em', 'desc').limit(15).get()]);
+      state.cfg = cfg.exists ? cfg.data() : null; state.vivo = vivo.exists ? vivo.data() : null;
+      state.comandos = cmds.docs.map((d) => ({ id: d.id, ...d.data() })); state.analises = an.docs.map((d) => d.data()); state.agenteEm = Date.now();
+      const ativo = comandoAtivo(); if (ativo) observarComando(ativo.id);
+    } catch (e) { state.erro = erroTexto(e); }
+  }
+  function observarComando(id) {
+    if (state.unsubComando) state.unsubComando();
+    state.unsubComando = db.collection('ic_comandos').doc(id).onSnapshot((s) => {
+      if (!s.exists) return;
+      const c = { id: s.id, ...s.data() };
+      const i = state.comandos.findIndex((x) => x.id === id); if (i >= 0) state.comandos[i] = c; else state.comandos.unshift(c);
+      if (state.aba === 'agente') atualizarBarraAgente();
+      if (['concluido', 'erro', 'expirado'].includes(c.status)) {
+        if (state.unsubComando) { state.unsubComando(); state.unsubComando = null; }
+        state.agenteEm = 0; state.geralEm = 0; state.clientesEm = 0; // dados novos: na próxima visita relê
+        if (c.status === 'concluido') carregarAgente(true).then(() => state.aba === 'agente' && desenharConteudo());
+      }
+    }, () => {});
+  }
+  function iniciarRelogios() {
+    pararRelogios();
+    state.timers.push(setInterval(() => { if (document.visibilityState !== 'hidden') pollVivo(); }, 120000)); // 1 leitura a cada 2 min, só com a aba visível
+  }
+  function pararRelogios() { state.timers.forEach(clearInterval); state.timers = []; if (state.unsubComando) { state.unsubComando(); state.unsubComando = null; } }
+
+  // ---------- telas ----------
+  function cabecalho(titulo, sub, extra = '') { return `<div class="topo"><div><h2>${titulo}</h2>${sub ? `<div class="sub">${sub}</div>` : ''}</div><div class="form-linha">${extra}</div></div>`; }
+  const erroBanner = () => (state.erro ? `<div class="aviso">${esc(state.erro)}</div>` : '');
+
+  function telaGeral() {
+    const s = state.stats;
+    if (!s) return cabecalho('Visão geral', '', '<button class="btn pequeno" data-acao="atualizar">↻ Atualizar</button>') + erroBanner() +
+      `<div class="card"><div class="card-b vazio">Ainda não há dados. Use a aba <b>Agente</b> e clique em <b>Sincronizar agora</b> (ou carregue a demonstração).</div></div>`;
+    const por = s.porEtapa || {}; const max = Math.max(1, ...Object.values(por).map(Number));
+    const funil = Object.keys(NOME).map((e) => `<div class="funil-linha" data-etapa="${e}"><span>${esc(NOME[e])}</span><div class="barra"><i style="width:${((por[e] || 0) / max) * 100}%"></i></div><b>${por[e] || 0}</b></div>`).join('');
+    const pct = (v) => (v == null ? '—' : v + '%');
+    const cv = s.conversao || {};
+    const ops = state.oportunidades.map((c) => `<div class="linha"><div><b>${esc(c.nome || fmtTel(c.telefone))}</b><div class="muted">${esc(c.atencaoMotivo || '')}${c.ia && c.ia.proxima_acao ? ' · ' + esc(c.ia.proxima_acao) : ''}</div></div><button class="btn pequeno" data-abrir="${esc(c.telefone)}">Abrir</button></div>`).join('') || '<div class="vazio">Nenhuma oportunidade pendente.</div>';
+    const quandoSync = s.atualizadoEm ? quando(s.atualizadoEm) : '—';
+    return cabecalho('Visão geral', `Números de ${esc(dataBR(s.dia))} · atualizados em ${quandoSync} (última sincronização)`, '<button class="btn pequeno" data-acao="atualizar">↻ Atualizar</button>') +
+      erroBanner() + (state.statsDemo ? '<div class="aviso">Você está vendo dados de <b>demonstração</b>. Remova-os na aba Agente quando quiser.</div>' : '') +
+      `<div class="grid kpis">
+        <div class="card kpi"><small>Conversas recebidas</small><b>${s.conversasRecebidas ?? '—'}</b><span>no dia</span></div>
+        <div class="card kpi"><small>Orçamentos enviados</small><b>${s.orcamentosEnviados ?? '—'}</b><span>no dia</span></div>
+        <div class="card kpi"><small>Vendas (com comprovante)</small><b>${s.vendasConcluidas ?? '—'}</b><span>no dia</span></div>
+        <div class="card kpi"><small>Conversão em 30 dias</small><b>${pct(cv.contatoParaVendaPct)}</b><span>${cv.contatos ?? 0} contatos → ${cv.comVenda ?? 0} vendas</span></div></div>
+      <div class="grid duas">
+        <div class="card"><div class="card-h"><h3>Funil agora</h3><span class="muted">toque numa etapa para ver os clientes</span></div><div class="card-b">${funil}
+          <div class="muted" style="margin-top:12px">Contato → orçamento ${pct(cv.contatoParaOrcamentoPct)} · orçamento → venda ${pct(cv.orcamentoParaVendaPct)}</div></div></div>
+        <div class="card"><div class="card-h"><h3>Oportunidades para acompanhar</h3></div><div class="card-b">${ops}</div></div></div>`;
+  }
+
+  function telaClientes() {
+    const opcoes = Object.keys(NOME).map((e) => `<option value="${e}"${state.filtroEtapa === e ? ' selected' : ''}>${esc(NOME[e])}</option>`).join('');
+    const linhas = state.clientes.map((c) => {
+      const flags = ((c.ia && c.ia.flags) || []).map((f) => `<span class="tag alerta">${esc(FLAGS[f] || f)}</span>`).join('');
+      return `<tr class="clicavel" data-abrir="${esc(c.telefone)}"><td><b>${esc(c.nome || '—')}</b>${c.demo ? ' <span class="tag">demo</span>' : ''}<div class="muted">${fmtTel(c.telefone)}</div></td><td>${etapaHtml(c.etapa)}${c.etapaManual ? '<div class="muted">definida pela equipe</div>' : ''}</td><td>${esc((c.ia && c.ia.produto_interesse) || '—')}</td><td>${moeda(c.ia && c.ia.valor_apresentado)}</td><td>${esc((c.ia && c.ia.proxima_acao) || '—')}${flags ? '<div>' + flags + '</div>' : ''}</td><td>${quando(c.ultimaInteracaoEm)}</td></tr>`;
+    }).join('');
+    return cabecalho('Clientes', state.busca ? `Resultado da busca por “${esc(state.busca)}”` : 'Ordenados pela última interação', '<button class="btn pequeno" data-acao="atualizar">↻ Atualizar</button>') + erroBanner() +
+      `<div class="card"><div class="card-b">
+        <form class="filtros" id="form-busca"><input class="input" id="busca" placeholder="Buscar pelo início do nome ou pelo telefone" value="${esc(state.busca)}" autocomplete="off">
+          <select class="input" id="filtro-etapa"><option value="">Todas as etapas</option>${opcoes}</select>
+          <button class="btn" type="submit">Buscar</button>${state.busca ? '<button class="btn" type="button" data-acao="limpar-busca">Limpar</button>' : ''}</form>
+        <div class="tabela-wrap"><table><thead><tr><th>Cliente</th><th>Etapa</th><th>Produto</th><th>Valor</th><th>Próxima ação</th><th>Última interação</th></tr></thead>
+        <tbody>${linhas || '<tr><td colspan="6" class="vazio">Nenhum cliente encontrado.</td></tr>'}</tbody></table></div>
+        ${state.temMais ? '<div style="text-align:center;margin-top:14px"><button class="btn" data-acao="mais">Carregar mais</button></div>' : ''}
+        <div class="muted" style="margin-top:10px">${state.clientes.length} cliente(s) na tela. Cada tela lê só o necessário do banco.</div></div></div>`;
+  }
+
+  function telaRelatorio() {
+    const r = state.relDoc, dia = state.relDia;
+    return cabecalho('Relatório diário', '', `<input class="input" type="date" id="rel-dia" value="${esc(dia || '')}" style="width:auto"><button class="btn" data-acao="copiar">Copiar texto</button>`) + erroBanner() +
+      `<div class="card"><div class="card-b">${r ? `<pre style="white-space:pre-wrap;font:inherit;margin:0" id="rel-texto">${esc(r.texto)}</pre>
+        <div class="muted" style="margin-top:12px">Calculado a partir dos registros da última sincronização do dia, sem estimativas.</div>` : '<div class="vazio">Não há relatório para esta data. Ele é gerado a cada sincronização.</div>'}</div></div>`;
+  }
+
+  function barraAgente() {
+    const on = agenteOnline(), ativo = comandoAtivo();
+    const pilula = on ? `<span class="pilula on" id="pilula"><i></i>Agente online${state.vivo && state.vivo.pc ? ' · ' + esc(state.vivo.pc) : ''}</span>` : `<span class="pilula off" id="pilula"><i></i>Agente offline</span> <span class="muted">Abra o agente no PC (3-abrir-agente.bat)</span>`;
+    const trava = !on || ativo ? ' disabled' : '';
+    const c = state.comandos[0]; let andamento = '';
+    if (c) {
+      const ROT = { pendente: 'Aguardando o agente pegar o pedido…', executando: 'Em andamento…', concluido: 'Concluído', erro: 'Erro', expirado: 'Expirado (o agente estava offline)' };
+      const linhas = (c.progresso || []).slice(-6).map((p) => `<div class="muted">${quando(p.em)} · ${esc(p.texto)}</div>`).join('');
+      const r = c.resultado;
+      const res = c.status === 'concluido' && r ? `<div style="margin-top:8px">✓ ${esc(r.conversasLidas || 0)} conversas lidas · ${esc(r.mensagensNovas || 0)} mensagens novas · ${esc(r.analisadas || 0)} analisadas${r.modo === 'ver' ? ' <span class="muted">(só leitura: nada foi gravado)</span>' : ''}</div>${(r.avisos || []).map((a) => `<div class="tag alerta">⚠ ${esc(a)}</div>`).join('')}` : '';
+      const err = c.status === 'erro' ? `<div class="tag alerta" style="margin-top:8px">⚠ ${esc(c.erro || 'erro')}</div>` : '';
+      andamento = `<div class="sec"><h4>${esc(c.tipo === 'ver' ? 'Só ver' : 'Sincronização')} · ${esc(ROT[c.status] || c.status)} · ${quando(c.criadoEm)}</h4>${linhas}${res}${err}</div>`;
+    }
+    return `<div class="linha" style="border:0;padding:0"><div>${pilula}</div><div class="form-linha"><button class="btn principal" id="btn-sync" data-acao="sync"${trava}>🔄 Sincronizar agora</button><button class="btn" data-acao="ver"${trava}>Só ver (sem IA)</button></div></div>${andamento}`;
+  }
+  function telaAgente() {
+    const cfg = state.cfg || {};
+    const linhasAn = state.analises.map((a) => `<tr><td>${quando(a.em)}</td><td>${a.telefone ? fmtTel(a.telefone) : '—'}</td><td>${a.ok ? 'ok' : '<b>falhou</b>'}${a.erro ? ' · ' + esc(a.erro) : ''}</td><td>${a.tokensEntrada || 0} / ${a.tokensSaida || 0}</td><td>US$ ${(a.custoUSD || 0).toFixed(5)}</td></tr>`).join('');
+    const demo = state.clientes.some((c) => c.demo) || state.statsDemo;
+    return cabecalho('Agente', 'Conexão com o WhatsApp e sincronização', '<button class="btn pequeno" data-acao="atualizar">↻ Atualizar</button>') + erroBanner() +
+      `<div class="card" style="margin-bottom:16px"><div class="card-b" id="barra-agente">${barraAgente()}</div></div>
+      <div class="grid duas">
+        <div class="card"><div class="card-h"><h3>Status</h3></div><div class="card-b">
+          <div class="linha"><span>Última sincronização</span><b>${cfg.ultimaSincronizacaoEm ? quando(cfg.ultimaSincronizacaoEm) : 'Nunca'}</b></div>
+          ${cfg.ultimoResumo ? `<div class="linha"><span>Resumo</span><span class="muted">${cfg.ultimoResumo.conversasLidas || 0} conversas · ${cfg.ultimoResumo.mensagensNovas || 0} mensagens novas · ${cfg.ultimoResumo.analisadas || 0} analisadas</span></div>` : ''}
+          <div class="linha"><span>Custo de IA hoje</span><b>US$ ${Number(cfg.custoHojeUSD || 0).toFixed(4)}</b></div>
+          ${cfg.ultimoErroIA ? `<div class="linha"><span>Último erro da IA</span><span class="tag alerta">${esc(cfg.ultimoErroIA)}</span></div>` : ''}
+          ${(cfg.avisos && cfg.avisos.length) ? `<div class="aviso" style="margin-top:10px">⚠ <b>Avisos da última sincronização</b><br>${cfg.avisos.map((a) => esc(a)).join('<br>')}</div>` : ''}</div></div>
+        <div class="card"><div class="card-h"><h3>Ferramentas</h3></div><div class="card-b">
+          <div class="linha"><span>Dados de demonstração<div class="muted">Clientes inventados, marcados “demo”.</div></span><span class="form-linha"><button class="btn pequeno" data-acao="demo-on">${demo ? 'Recarregar' : 'Carregar'}</button><button class="btn pequeno" data-acao="demo-off">Remover</button></span></div>
+          <div class="linha"><span>Importar resultado (.json)<div class="muted">Arquivo gerado pelo importador de conversas.</div></span><span><button class="btn pequeno" data-acao="importar">Escolher arquivo</button><input type="file" id="arquivo" accept=".json,application/json" class="hidden"></span></div>
+          <div class="linha"><span>Recalcular funil<div class="muted">Lê todos os clientes. Use só se os números ficarem estranhos.</div></span><button class="btn pequeno" data-acao="recalcular">Recalcular</button></div></div></div></div>
+      <div class="card" style="margin-top:16px"><div class="card-h"><h3>Últimas análises</h3></div><div class="card-b tabela-wrap"><table><thead><tr><th>Quando</th><th>Cliente</th><th>Resultado</th><th>Tokens (entrada / saída)</th><th>Custo</th></tr></thead><tbody>${linhasAn || '<tr><td colspan="5" class="vazio">Nenhuma análise ainda.</td></tr>'}</tbody></table></div></div>`;
+  }
+
+  function desenharConteudo() {
+    const el = document.getElementById('conteudo'); if (!el) return;
+    const foco = document.activeElement && document.activeElement.id === 'busca';
+    el.innerHTML = state.aba === 'clientes' ? telaClientes() : state.aba === 'relatorio' ? telaRelatorio() : state.aba === 'agente' ? telaAgente() : telaGeral();
+    if (foco) { const i = document.getElementById('busca'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
+  }
+  function atualizarBarraAgente() { const el = document.getElementById('barra-agente'); if (el) el.innerHTML = barraAgente(); }
+  function atualizarPilula() { if (state.aba === 'agente') atualizarBarraAgente(); }
+
+  // ---------- gaveta do cliente ----------
+  async function abrirCliente(tel) {
+    let c = state.clientes.find((x) => x.telefone === tel) || state.oportunidades.find((x) => x.telefone === tel);
+    if (!c) { try { const s = await db.collection('ic_contatos').doc(tel).get(); if (s.exists) c = s.data(); } catch (e) { toast(erroTexto(e), 'erro'); return; } }
+    if (!c) { toast('Cliente não encontrado.', 'erro'); return; }
+    state.abrir = tel; state.historicoAbrir = []; state.msgsAbrir = null; desenharGaveta(c);
+    try {
+      const h = await db.collection('ic_historico').where('telefone', '==', tel).limit(30).get(); // ≤ 30 leituras
+      if (state.abrir === tel) { state.historicoAbrir = h.docs.map((d) => d.data()).sort((a, b) => String(b.em).localeCompare(String(a.em))); desenharGaveta(c); }
+    } catch (e) { /* sem histórico */ }
+  }
+  async function carregarConversa() {
+    const tel = state.abrir; if (!tel) return;
+    try {
+      const s = await db.collection('ic_contatos').doc(tel).collection('mensagens').orderBy('ts', 'desc').limit(60).get(); // ≤ 60 leituras, só se pedir
+      state.msgsAbrir = s.docs.map((d) => d.data()).reverse(); desenharGaveta(contatoAberto());
+    } catch (e) { toast(erroTexto(e), 'erro'); }
+  }
+  const contatoAberto = () => state.clientes.find((x) => x.telefone === state.abrir) || state.oportunidades.find((x) => x.telefone === state.abrir);
+  function desenharGaveta(c) {
+    const area = document.getElementById('gaveta-area'); if (!area) return;
+    if (!c) { area.innerHTML = ''; return; }
+    const ia = c.ia || {}; const ev = new Set(ia.evidencias || []);
+    const opcoes = Object.keys(NOME).map((e) => `<option value="${e}"${c.etapa === e ? ' selected' : ''}>${esc(NOME[e])}</option>`).join('');
+    const sugestao = ia.etapa_sugerida && ia.etapa_sugerida !== c.etapa ? `<div class="muted">A IA sugeriu: ${esc(NOME[ia.etapa_sugerida] || ia.etapa_sugerida)}</div>` : '';
+    const hist = state.historicoAbrir.map((h) => `<div class="linha"><span>${esc(NOME[h.de] || h.de || '—')} → <b>${esc(NOME[h.para] || h.para)}</b><div class="muted">${h.origem === 'manual' ? 'por ' + esc(h.usuario || 'equipe') : 'IA'} · ${esc(h.motivo || '')}</div></span><span class="muted">${quando(h.em)}</span></div>`).join('') || '<div class="muted">Sem mudanças registradas.</div>';
+    const msgs = state.msgsAbrir === null ? '<button class="btn pequeno" data-acao="conversa">Mostrar a conversa original (até 60 mensagens)</button>'
+      : (state.msgsAbrir.map((m) => `<div class="msg ${m.from === 'cliente' ? 'cliente' : 'empresa'}"><small>${m.from === 'cliente' ? 'Cliente' : 'Equipe'} · ${quando(m.ts)}${ev.has(m.id) ? ' · ★ prova usada pela IA' : ''}</small>${m.text ? esc(m.text) : '<i>[' + esc(m.type || 'mídia') + ']</i>'}</div>`).join('') || '<div class="muted">Sem mensagens.</div>');
+    area.innerHTML = `<div class="sombra" id="sombra"><aside class="gaveta">
+      <div class="linha" style="border:0;padding:0"><div><h3>${esc(c.nome || 'Cliente sem nome')}</h3><div class="muted">${fmtTel(c.telefone)}</div></div><button class="btn pequeno" data-acao="fechar">Fechar</button></div>
+      <div class="sec">${etapaHtml(c.etapa)} ${c.etapaManual ? '<span class="muted">definida pela equipe</span>' : ''} ${ia.confianca != null ? `<span class="muted">· confiança ${Math.round(ia.confianca * 100)}%</span>` : ''}${sugestao}
+        <div>${(ia.flags || []).map((f) => `<span class="tag alerta">${esc(FLAGS[f] || f)}</span>`).join('')}</div></div>
+      <div class="sec"><h4>Resumo da IA</h4><div>${esc(ia.resumo || 'Ainda sem análise.')}</div></div>
+      <div class="sec"><h4>Dados</h4><div class="muted">Produto: ${esc(ia.produto_interesse || '—')} · Tema: ${esc(ia.tema_convite || '—')} · Valor: ${moeda(ia.valor_apresentado)} · Próxima ação: ${esc(ia.proxima_acao || '—')}</div></div>
+      <div class="sec"><h4>Corrigir etapa</h4><div class="form-linha"><select class="input" id="nova-etapa" style="width:auto">${opcoes}</select><input class="input" id="motivo" placeholder="Motivo (opcional)" style="flex:1;min-width:140px"><button class="btn principal pequeno" data-acao="salvar-etapa">Salvar</button>${c.etapaManual ? '<button class="btn pequeno" data-acao="devolver">Devolver para a IA</button>' : ''}</div></div>
+      <div class="sec"><h4>Histórico de mudanças</h4>${hist}</div>
+      <div class="sec"><h4>Conversa</h4>${msgs}</div></aside></div>`;
+  }
+
+  // ---------- ações ----------
+  async function corrigir(tel, etapa, motivo) {
+    const c = contatoAberto(); if (!c || !NOME[etapa]) return;
+    const de = c.etapa || null, agora = new Date().toISOString();
+    const b = db.batch();
+    b.set(db.collection('ic_contatos').doc(tel), { etapa, etapaManual: true, atualizadoManualEm: agora, atualizadoEm: agora }, { merge: true }); // o agente lê só os contatos com atualizadoManualEm novo
+    b.set(db.collection('ic_historico').doc(), { telefone: tel, de, para: etapa, motivo: motivo || 'Correção manual', confianca: 1, evidencias: [], origem: 'manual', usuario: state.user.email, em: agora });
+    if (de !== etapa) { const porEtapa = { [etapa]: FV.increment(1) }; if (de) porEtapa[de] = FV.increment(-1); b.set(db.collection('ic_stats').doc('atual'), { porEtapa }, { merge: true }); }
+    await b.commit();
+    c.etapa = etapa; c.etapaManual = true; c.atualizadoManualEm = agora;
+    if (state.stats && state.stats.porEtapa && de !== etapa) { state.stats.porEtapa[etapa] = (state.stats.porEtapa[etapa] || 0) + 1; if (de) state.stats.porEtapa[de] = Math.max((state.stats.porEtapa[de] || 0) - 1, 0); }
+    state.historicoAbrir.unshift({ telefone: tel, de, para: etapa, motivo: motivo || 'Correção manual', origem: 'manual', usuario: state.user.email, em: agora });
+    desenharGaveta(c); desenharConteudo(); toast('Correção salva');
+  }
+  async function devolver(tel) {
+    const c = contatoAberto(); if (!c) return;
+    const agora = new Date().toISOString();
+    await db.collection('ic_contatos').doc(tel).set({ etapaManual: false, atualizadoManualEm: agora }, { merge: true });
+    c.etapaManual = false; desenharGaveta(c); desenharConteudo(); toast('Devolvido para a IA');
+  }
+
+  async function enviarComando(tipo) {
+    await pollVivo();
+    if (!agenteOnline()) { toast('O agente do PC está offline. Abra o agente no PC e tente de novo.', 'erro'); return; }
+    if (comandoAtivo()) { toast('Já existe uma sincronização em andamento.'); return; }
+    const primeira = !(state.cfg && state.cfg.ultimaSincronizacaoEm);
+    if (tipo === 'sincronizar' && primeira && !confirm('PRIMEIRA SINCRONIZAÇÃO\n\nAs mensagens serão enviadas ao Gemini para classificação.\n• Chave GRATUITA: o Google pode usar o conteúdo para melhorar produtos dele.\n• Chave de plano pago: o Google informa que não usa para esse fim.\nO nome do cliente é escondido; CPF, e-mail, telefone e links são removidos.\n\nContinuar?')) return;
+    const ref = await db.collection('ic_comandos').add({ tipo, status: 'pendente', criadoEm: new Date().toISOString(), criadoPor: state.user.email || null, confirmouPrivacidade: tipo === 'sincronizar' && primeira, progresso: [] });
+    state.comandos.unshift({ id: ref.id, tipo, status: 'pendente', criadoEm: new Date().toISOString(), progresso: [] });
+    observarComando(ref.id); atualizarBarraAgente(); toast('Pedido enviado ao agente');
+  }
+
+  // ---------- ferramentas: demonstração, importação, recalcular ----------
+  function dadosDemo(agora = Date.now()) {
+    const h = (horas) => new Date(agora - horas * 3600000).toISOString();
+    const hoje = diaKey(agora);
+    const mk = (n, nome, etapa, horasUlt, ia, msgs, extra = {}) => ({
+      c: { telefone: '55119000000' + String(n).padStart(2, '0'), nome, nomeBusca: buscaNorm(nome), etapa, etapaManual: false, primeiroContatoEm: h(horasUlt + 1), ultimaInteracaoEm: h(horasUlt), ultimaMensagemDe: msgs[msgs.length - 1][0], diasClienteEscreveu: [hoje], demo: true, atencao: false, atencaoMotivo: null, ia: { confianca: 0.9, valor_apresentado: null, orcamento_enviado: false, cliente_prometeu_retornar: false, flags: [], evidencias: [], etapa_sugerida: etapa, ...ia }, ...extra },
+      m: msgs.map((m, i) => ({ id: `d${n}-${i + 1}`, ts: h(horasUlt + (msgs.length - i) * 0.05), from: m[0], text: m[1], type: m[2] || 'text', demo: true })),
+    });
+    const itens = [
+      mk(1, 'Ana (demo)', E.NOVO_CONTATO, 0.3, { resumo: 'Cliente acabou de chamar pelo Instagram; ninguém respondeu ainda.', proxima_acao: 'Responder e entender o evento' }, [['cliente', 'Oi, boa tarde! Vi o Instagram de vocês e queria saber sobre convite']]),
+      mk(2, 'Bia (demo)', E.AGUARDANDO_CLIENTE, 2, { resumo: 'Gostou do convite animado e vai falar com o marido.', produto_interesse: 'Convite Interativo Animado', valor_apresentado: 40, orcamento_enviado: true, cliente_prometeu_retornar: true, proxima_acao: 'Aguardar retorno de amanhã' }, [['cliente', 'Quanto custa o convite animado?'], ['empresa', 'O Convite Interativo Animado sai por R$ 40.'], ['cliente', 'Gostei! Vou conversar com meu marido e retorno amanhã.']], { orcamentoEnviadoEm: h(2) }),
+      mk(3, 'Carla (demo)', E.ORCAMENTO_ENVIADO, 30, { resumo: 'Recebeu orçamento do tema safari e não respondeu.', produto_interesse: 'Convite 1 ano', tema_convite: 'Safari', valor_apresentado: 60, orcamento_enviado: true, proxima_acao: 'Fazer follow-up do orçamento' }, [['cliente', 'Preciso de convite de 1 ano, tema safari'], ['empresa', 'Fica R$ 60,00 com entrega em até 3 dias úteis.']], { orcamentoEnviadoEm: h(30) }),
+      mk(4, 'Dani (demo)', E.AGUARDANDO_EMPRESA, 1, { resumo: 'Pediu para trocar a cor do tema; a equipe ficou de verificar com a designer.', tema_convite: 'Unicórnio', proxima_acao: 'Responder sobre a cor lilás' }, [['cliente', 'Dá pra trocar a cor para lilás?'], ['empresa', 'Vou verificar com a designer e já te retorno!'], ['cliente', 'Ok, fico aguardando']]),
+      mk(5, 'Elisa (demo)', E.VENDA_CONCLUIDA, 5, { resumo: 'Fechou o convite dinossauro e enviou o comprovante do Pix.', produto_interesse: 'Convite personalizado', tema_convite: 'Dinossauro', valor_apresentado: 80, orcamento_enviado: true, evidencias: ['d5-4'], proxima_acao: 'Iniciar produção', flags: ['comprovante_nao_verificado'] }, [['cliente', 'Quero o convite do tema dinossauro'], ['empresa', 'Fica R$ 80 com personalização completa.'], ['cliente', 'Feito, vou pagar agora o pix'], ['cliente', '', 'image']], { orcamentoEnviadoEm: h(6) }),
+      mk(6, 'Fabi (demo)', E.PERDIDO, 20, { resumo: 'Achou caro e vai fazer com outra pessoa.', valor_apresentado: 70, orcamento_enviado: true, motivo_desistencia: 'preço', trecho_desistencia: 'vou fazer com outra pessoa', evidencias: ['d6-2'], proxima_acao: 'Nenhuma' }, [['empresa', 'O convite animado está R$ 70.'], ['cliente', 'Achei caro, vou fazer com outra pessoa. Obrigada!']], { orcamentoEnviadoEm: h(20) }),
+      mk(7, 'Gabi (demo)', E.EM_ANALISE, 3, { confianca: 0.45, resumo: 'Mensagem ambígua: disse "deixa pra lá, depois eu vejo".', proxima_acao: 'Revisar a conversa', flags: ['confianca_baixa'], etapa_sugerida: E.AGUARDANDO_CLIENTE }, [['cliente', 'Pode ser, mas depende'], ['empresa', 'Depende de quê? Posso te ajudar!'], ['cliente', 'Deixa pra lá, depois eu vejo']]),
+      mk(8, 'Helô (demo)', E.AGUARDANDO_CLIENTE, 4, { resumo: 'Aceitou o convite e vai pagar amanhã; ainda sem comprovante.', valor_apresentado: 50, orcamento_enviado: true, cliente_prometeu_retornar: true, proxima_acao: 'Aguardar o comprovante', flags: ['venda_sem_comprovante'], etapa_sugerida: E.VENDA_CONCLUIDA }, [['empresa', 'O convite fica R$ 50. Posso fechar?'], ['cliente', 'Pode fechar! Eu pago o pix amanhã cedo']], { orcamentoEnviadoEm: h(4) }),
+    ];
+    const historico = itens.map(({ c }) => ({ telefone: c.telefone, de: null, para: c.etapa, motivo: c.ia.resumo, confianca: c.ia.confianca, evidencias: c.ia.evidencias, origem: 'ia', em: c.ultimaInteracaoEm, demo: true }));
+    const analises = itens.map(({ c }) => ({ telefone: c.telefone, dia: hoje, em: c.ultimaInteracaoEm, modelo: 'demo', ok: true, erro: null, flags: [], tokensEntrada: 800, tokensSaida: 200, custoUSD: 0.0005, demo: true }));
+    for (const { c } of itens) { const m = motivoAtencao(c, agora, CONFIG); c.atencao = !!m; c.atencaoMotivo = m ? TEXTO_ATENCAO[m] : null; }
+    const rel = calcularRelatorio({ contatos: itens.map((i) => i.c), historico, dia: hoje, agora, cfg: CONFIG });
+    return { itens, historico, analises, stats: { ...rel, atualizadoEm: new Date(agora).toISOString(), demo: true } };
+  }
+  async function lotes(ops) {
+    for (let i = 0; i < ops.length; i += 400) { const b = db.batch(); ops.slice(i, i + 400).forEach((f) => f(b)); await b.commit(); }
+  }
+  async function carregarDemo() {
+    const { itens, historico, analises, stats } = dadosDemo();
+    const ops = [];
+    for (const { c, m } of itens) { ops.push((b) => b.set(db.collection('ic_contatos').doc(c.telefone), c)); m.forEach((x) => ops.push((b) => b.set(db.collection('ic_contatos').doc(c.telefone).collection('mensagens').doc(x.id), x))); }
+    historico.forEach((x) => ops.push((b) => b.set(db.collection('ic_historico').doc(), x)));
+    analises.forEach((x) => ops.push((b) => b.set(db.collection('ic_analises').doc(), x)));
+    ops.push((b) => b.set(db.collection('ic_stats').doc('demo'), stats));
+    await lotes(ops); state.geralEm = 0; state.clientesEm = 0; toast('Demonstração carregada');
+  }
+  async function removerDemo() {
+    const contatos = await db.collection('ic_contatos').where('demo', '==', true).get();
+    const ops = [];
+    for (const d of contatos.docs) { const ms = await db.collection('ic_contatos').doc(d.id).collection('mensagens').get(); ms.docs.forEach((x) => ops.push((b) => b.delete(x.ref))); ops.push((b) => b.delete(d.ref)); }
+    for (const nome of ['ic_historico', 'ic_analises']) { const s = await db.collection(nome).where('demo', '==', true).get(); s.docs.forEach((x) => ops.push((b) => b.delete(x.ref))); }
+    ops.push((b) => b.delete(db.collection('ic_stats').doc('demo')));
+    await lotes(ops); state.geralEm = 0; state.clientesEm = 0; state.clientes = state.clientes.filter((c) => !c.demo); toast('Demonstração removida');
+  }
+  async function recalcularFunil() {
+    const snap = await db.collection('ic_contatos').get();
+    const porEtapa = Object.fromEntries(Object.keys(NOME).map((e) => [e, 0]));
+    snap.docs.forEach((d) => { const c = d.data(); if (!c.demo && porEtapa[c.etapa] !== undefined) porEtapa[c.etapa]++; });
+    await db.collection('ic_stats').doc('atual').set({ porEtapa, recalculadoEm: new Date().toISOString() }, { merge: true });
+    state.geralEm = 0; toast('Funil recalculado (' + snap.docs.length + ' clientes lidos)');
+  }
+  async function importarResultado(texto) {
+    let r; try { r = JSON.parse(texto); } catch (e) { throw new Error('Arquivo inválido (não é JSON).'); }
+    if (!r || r.versao !== 1 || !Array.isArray(r.contatos) || !Array.isArray(r.mensagens)) throw new Error('Este arquivo não é um resultado do agente (versão 1).');
+    const ops = [];
+    for (const c of r.contatos) {
+      if (!c.telefone) continue;
+      const atual = await db.collection('ic_contatos').doc(c.telefone).get();
+      const dados = { ...c, nomeBusca: buscaNorm(c.nome), atualizadoEm: new Date().toISOString() };
+      if (atual.exists && atual.data().etapaManual) { delete dados.etapa; delete dados.etapaManual; } // correção da equipe é preservada
+      ops.push((b) => b.set(db.collection('ic_contatos').doc(c.telefone), dados, { merge: true }));
+    }
+    for (const m of r.mensagens) { const { telefone, ...resto } = m; ops.push((b) => b.set(db.collection('ic_contatos').doc(telefone).collection('mensagens').doc(m.id), resto)); }
+    for (const nome of ['historico', 'analises']) for (const x of (r[nome] || [])) { const { _id, ...resto } = x; ops.push((b) => b.set(db.collection('ic_' + nome).doc(_id), resto)); }
+    await lotes(ops);
+    await recalcularFunil();
+    return { contatos: r.contatos.length, mensagens: r.mensagens.length };
+  }
+
+  // ---------- eventos ----------
+  function ligarEventos() {
+    document.addEventListener('submit', (ev) => {
+      if (ev.target.id === 'form-login') return entrar(ev);
+      if (ev.target.id === 'form-busca') { ev.preventDefault(); state.busca = document.getElementById('busca').value.trim(); carregarClientes(true, true).then(desenharConteudo); }
+    });
+    document.addEventListener('change', (ev) => {
+      if (ev.target.id === 'filtro-etapa') { state.filtroEtapa = ev.target.value; state.busca = ''; carregarClientes(true, true).then(desenharConteudo); }
+      if (ev.target.id === 'rel-dia' && ev.target.value) carregarRelatorio(ev.target.value).then(desenharConteudo);
+      if (ev.target.id === 'arquivo' && ev.target.files && ev.target.files[0]) {
+        ev.target.files[0].text().then(importarResultado).then((n) => { toast('Importado: ' + n.contatos + ' clientes, ' + n.mensagens + ' mensagens'); state.clientesEm = 0; })
+          .catch((e) => toast('Não foi possível importar: ' + ((e && (e.message || e.code)) || 'erro'), 'erro'));
+        ev.target.value = '';
+      }
+    });
+    document.addEventListener('click', async (ev) => {
+      const alvo = ev.target.closest('[data-aba],[data-acao],[data-abrir],[data-etapa],#sombra'); if (!alvo) return;
+      try {
+        if (alvo.dataset.aba) return irPara(alvo.dataset.aba);
+        if (alvo.dataset.etapa) { state.filtroEtapa = alvo.dataset.etapa; state.busca = ''; return irPara('clientes', { forcar: true }); }
+        if (alvo.dataset.abrir) return abrirCliente(alvo.dataset.abrir);
+        if (alvo.id === 'sombra') { if (ev.target === alvo) { state.abrir = null; desenharGaveta(null); } return; }
+        const a = alvo.dataset.acao;
+        if (a === 'sair') return auth.signOut();
+        if (a === 'atualizar') return irPara(state.aba, { forcar: true });
+        if (a === 'limpar-busca') { state.busca = ''; await carregarClientes(true, true); return desenharConteudo(); }
+        if (a === 'mais') { await carregarClientes(false); return desenharConteudo(); }
+        if (a === 'fechar') { state.abrir = null; return desenharGaveta(null); }
+        if (a === 'conversa') return carregarConversa();
+        if (a === 'salvar-etapa') return corrigir(state.abrir, document.getElementById('nova-etapa').value, document.getElementById('motivo').value.trim());
+        if (a === 'devolver') return devolver(state.abrir);
+        if (a === 'copiar') { const t = document.getElementById('rel-texto'); if (t && navigator.clipboard) await navigator.clipboard.writeText(t.textContent); return toast('Relatório copiado'); }
+        if (a === 'sync') return enviarComando('sincronizar');
+        if (a === 'ver') return enviarComando('ver');
+        if (a === 'demo-on') { if (confirm('Carregar clientes e conversas INVENTADOS para demonstração?')) { await carregarDemo(); return irPara('agente', { forcar: true }); } return; }
+        if (a === 'demo-off') { if (confirm('Remover só os dados de demonstração (marcados "demo")?')) { await removerDemo(); return irPara('agente', { forcar: true }); } return; }
+        if (a === 'importar') return document.getElementById('arquivo').click();
+        if (a === 'recalcular') { if (confirm('Isso lê TODOS os clientes (uma leitura por cliente). Continuar?')) { await recalcularFunil(); } return; }
+      } catch (e) { console.error(e); toast('Não foi possível concluir a ação: ' + ((e && (e.code || e.message)) || 'erro desconhecido'), 'erro'); }
+    });
+  }
+
+  function iniciar() {
+    firebase.initializeApp(firebaseConfig);
+    auth = firebase.auth(); db = firebase.firestore(); FV = firebase.firestore.FieldValue; FP = firebase.firestore.FieldPath;
+    ligarEventos();
+    auth.onAuthStateChanged((user) => {
+      state.user = user;
+      if (!user) { pararRelogios(); desenharLogin(); return; }
+      if (user.email !== EMAIL_ADMIN) { desenharBloqueado(user.email); return; }
+      desenharApp();
+      const rota = (location.hash || '').replace('#', '');
+      irPara(ABAS.some((a) => a[0] === rota) ? rota : 'geral'); pollVivo(); iniciarRelogios();
+    });
+  }
+  window.CRM = { _state: state, _irPara: irPara, _corrigir: corrigir, _abrirCliente: abrirCliente, _enviarComando: enviarComando, _carregarDemo: carregarDemo, _removerDemo: removerDemo, _importar: importarResultado, _recalcular: recalcularFunil, _dadosDemo: dadosDemo, _buscar: buscarServidor };
+  iniciar();
+})();
+
+</script>
+</body>
 </html>
