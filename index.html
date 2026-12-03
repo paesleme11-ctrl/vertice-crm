@@ -337,15 +337,16 @@ function textoRelatorio(n) {
   const quando = (iso) => (iso ? FMT.format(new Date(iso)) : '—');
   const fmtTel = (t) => { const m = /^55(\d{2})(\d{5})(\d{4})$/.exec(t || ''); return m ? `+55 (${m[1]}) ${m[2]}-${m[3]}` : (/^(imp|bsuid)-/.test(t || '') ? 'sem telefone' : esc(t)); };
   const numeroWhatsApp = (t) => { const n = String(t ?? '').replace(/\D/g, ''); const ddd = Number(n.slice(2, 4)); return /^55\d{10,11}$/.test(n) && ddd >= 11 && ddd <= 99 ? n : null; };
+  const ehNumeroTelefone = (t) => /^\+?[\d\s().-]{10,}$/.test(String(t ?? '').trim()) && !!numeroWhatsApp(t);
   const nomeContato = (c) => {
     const bruto = String(c?.nome ?? '').trim();
+    if (ehNumeroTelefone(bruto)) return bruto;
     const limpo = bruto.replace(/(?:\+?55[\s.-]?)?\(?\d{2}\)?[\s.-]?9?\d{4}[\s.-]?\d{4}/g, '').replace(/\s+/g, ' ').trim();
     if (limpo && !/^(?:\+?\d[\d\s().-]{7,}|(?:imp|bsuid)-[\w-]+)$/i.test(limpo)) return limpo;
     const telefone = String(c?.telefone || '').trim();
-    const formatado = /^55(\d{2})(\d{5})(\d{4})$/.exec(telefone);
-    return formatado ? `+55 (${formatado[1]}) ${formatado[2]}-${formatado[3]}` : (telefone && !/^(?:imp|bsuid)-/i.test(telefone) ? telefone : 'Cliente');
+    return telefone && !/^(?:imp|bsuid)-/i.test(telefone) ? telefone : 'Cliente';
   };
-  const nomeCurto = (c) => { const nome = nomeContato(c); return nome === 'Cliente' || nome === fmtTel(c?.telefone) ? '' : nome.split(/\s+/)[0]; };
+  const nomeCurto = (c) => { const nome = nomeContato(c); return nome === 'Cliente' || ehNumeroTelefone(nome) ? '' : nome.split(/\s+/)[0]; };
   function mensagemWhatsApp(c) {
     const nome = nomeCurto(c), saudacao = `Oi${nome ? ' ' + nome : ''}! Tudo bem?`, ia = c?.ia || {};
     const produto = ia.produto_interesse ? ` sobre ${ia.produto_interesse}` : ' sobre o convite';
@@ -363,7 +364,7 @@ function textoRelatorio(n) {
     };
     return textos[c?.etapa] || `${saudacao} Posso te ajudar com alguma informação${produto}?`;
   }
-  const botaoWhatsApp = (c, pequeno = true) => { const n = numeroWhatsApp(c?.telefone); return n ? `<a class="btn whatsapp${pequeno ? ' pequeno' : ''}" href="https://wa.me/${n}?text=${encodeURIComponent(mensagemWhatsApp(c))}" target="_blank" rel="noopener noreferrer" aria-label="Abrir conversa no WhatsApp com mensagem sugerida">💬 Abrir conversa</a>` : ''; };
+  const botaoWhatsApp = (c, pequeno = true) => { const n = numeroWhatsApp(c?.telefone) || numeroWhatsApp(c?.nome); return n ? `<a class="btn whatsapp${pequeno ? ' pequeno' : ''}" href="https://wa.me/${n}?text=${encodeURIComponent(mensagemWhatsApp(c))}" target="_blank" rel="noopener noreferrer" aria-label="Abrir conversa no WhatsApp com mensagem sugerida">💬 Abrir conversa</a>` : ''; };
   const moeda = (v) => (v == null ? '—' : Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }));
   const etapaHtml = (e) => `<span class="etapa e-${esc(e)}">${esc(NOME[e] || e || 'Sem etapa')}</span>`;
   const buscaNorm = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
