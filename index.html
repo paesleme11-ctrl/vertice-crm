@@ -181,6 +181,37 @@ tbody tr.clicavel:hover td{background:#fff8f9}
 }
 @media(max-width:420px){.kpis{grid-template-columns:1fr}.form-linha .btn.whatsapp{padding:6px 8px}}
 
+/* Gráficos da visão geral */
+.dashboard-graficos{grid-template-columns:minmax(0,1fr) minmax(0,1.18fr);align-items:stretch;gap:18px}
+.dashboard-oportunidades{grid-column:1/-1}
+.funil-visual{display:grid;gap:8px;max-width:620px;margin:2px auto 0}
+.funil-passo{display:grid;gap:5px}
+.funil-passo-info{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 4px}
+.funil-passo-info span{display:grid;gap:1px}
+.funil-passo-info b{font-size:12.5px}
+.funil-passo-info small{color:var(--muted);font-size:10.5px}
+.funil-passo-info strong{min-width:34px;text-align:right;font-size:14px}
+.funil-canal{height:20px;background:#f8f2f2;border-radius:8px;overflow:hidden;display:flex;align-items:center}
+.funil-forma{height:100%;display:block;margin:0 auto;border-radius:5px;min-width:0;background:linear-gradient(90deg,#f6bcc5,var(--accent));clip-path:polygon(4% 0,96% 0,86% 100%,14% 100%);transition:width .45s ease}
+.funil-forma.f-1{background:linear-gradient(90deg,#f3a8b4,#e9687d)}
+.funil-forma.f-2{background:linear-gradient(90deg,#ed8d9d,#d94c65)}
+.funil-forma.f-3{background:linear-gradient(90deg,#df7183,#c63e58)}
+.funil-forma.f-4{background:linear-gradient(90deg,#c94b63,var(--accent-dark))}
+.grafico-barras{padding-top:8px}
+.stage-chart{display:block;width:100%;height:auto;overflow:visible}
+.grafico-grade{stroke:#eee8e6;stroke-width:1;stroke-dasharray:3 5}
+.grafico-eixo{fill:var(--muted);font:11px var(--font)}
+.grafico-valor{fill:var(--ink-2);font:600 11px var(--font)}
+.grafico-rotulo{fill:var(--muted);font:10px var(--font)}
+.grafico-barra{transform-box:fill-box;transform-origin:center bottom;animation:barra-entra .5s ease both}
+.grafico-coluna{cursor:pointer;outline:none}
+.grafico-coluna:hover .grafico-barra,.grafico-coluna:focus .grafico-barra{filter:brightness(.92)}
+.grafico-coluna:focus .grafico-rotulo{fill:var(--accent-dark);font-weight:700}
+@keyframes barra-entra{from{transform:scaleY(.05);opacity:.35}to{transform:scaleY(1);opacity:1}}
+.grafico-nota{font-size:11px;color:var(--muted);margin-top:10px;padding-top:9px;border-top:1px solid var(--line)}
+@media(max-width:980px){.dashboard-graficos{grid-template-columns:1fr}.dashboard-oportunidades{grid-column:auto}}
+@media(max-width:760px){.dashboard-graficos{gap:14px}.grafico-rotulo{font-size:9px}.funil-visual{gap:7px}}
+
 </style>
 </head>
 <body>
@@ -467,8 +498,31 @@ function textoRelatorio(n) {
     const s = state.stats;
     if (!s) return cabecalho('Visão geral', '', '<button class="btn pequeno" data-acao="atualizar">↻ Atualizar</button>') + erroBanner() +
       `<div class="card"><div class="card-b vazio">Ainda não há dados. Use a aba <b>Agente</b> e clique em <b>Sincronizar agora</b> (ou carregue a demonstração).</div></div>`;
-    const por = s.porEtapa || {}; const max = Math.max(1, ...Object.values(por).map(Number));
-    const funil = Object.keys(NOME).map((e) => `<div class="funil-linha" data-etapa="${e}"><span>${esc(NOME[e])}</span><div class="barra"><i style="width:${((por[e] || 0) / max) * 100}%"></i></div><b>${por[e] || 0}</b></div>`).join('');
+    const porBruto = s.porEtapa || {};
+    const por = Object.fromEntries(Object.keys(NOME).map((e) => [e, Math.max(0, Math.floor(Number(porBruto[e]) || 0))]));
+    const max = Math.max(1, ...Object.values(por));
+    const total = Object.values(por).reduce((a, b) => a + b, 0);
+    const etapasGrafico = Object.keys(NOME);
+    const coresGrafico = ['#e8546a','#ed7184','#f08b9a','#ce4d65','#f2a0aa','#a93b55','#c8b8ba','#926d75'];
+    const nomesCurto = { NOVO_CONTATO:'Novo', EM_ATENDIMENTO:'Atendimento', ORCAMENTO_ENVIADO:'Orçamento', AGUARDANDO_CLIENTE:'Aguarda cliente', AGUARDANDO_EMPRESA:'Aguarda equipe', VENDA_CONCLUIDA:'Vendas', PERDIDO:'Perdidos', EM_ANALISE:'Em análise' };
+    const larguraColuna = 88, baseY = 204, topoY = 28, alturaGrafico = baseY - topoY, barraW = 48;
+    const linhasGrade = [0, .25, .5, .75, 1].map((f) => { const y = baseY - alturaGrafico * f; return `<line x1="28" y1="${y}" x2="748" y2="${y}" class="grafico-grade"/><text x="20" y="${y + 4}" text-anchor="end" class="grafico-eixo">${Math.round(max * f)}</text>`; }).join('');
+    const barras = etapasGrafico.map((e, i) => {
+      const valor = por[e], altura = valor ? Math.max(4, (valor / max) * alturaGrafico) : 0;
+      const x = 44 + i * larguraColuna, y = baseY - altura;
+      return `<g data-etapa="${e}" class="grafico-coluna" tabindex="0" role="button" aria-label="Filtrar ${esc(NOME[e])}"><title>${esc(NOME[e])}: ${valor}. Clique para filtrar</title><rect x="${x}" y="${y}" width="${barraW}" height="${altura}" rx="8" fill="${coresGrafico[i]}" class="grafico-barra"/><text x="${x + barraW / 2}" y="${Math.max(19, y - 8)}" text-anchor="middle" class="grafico-valor">${valor}</text><text x="${x + barraW / 2}" y="226" text-anchor="middle" class="grafico-rotulo">${esc(nomesCurto[e])}</text></g>`;
+    }).join('');
+    const passosFunil = [
+      { titulo: 'Oportunidades ativas', valor: total - por.PERDIDO, nota: 'todos os contatos, exceto perdidos' },
+      { titulo: 'Atendimento iniciado', valor: por.EM_ATENDIMENTO + por.ORCAMENTO_ENVIADO + por.AGUARDANDO_CLIENTE + por.AGUARDANDO_EMPRESA + por.VENDA_CONCLUIDA, nota: 'em atendimento ou etapa posterior' },
+      { titulo: 'Orçamento ou tratativa', valor: por.ORCAMENTO_ENVIADO + por.AGUARDANDO_CLIENTE + por.AGUARDANDO_EMPRESA + por.VENDA_CONCLUIDA, nota: 'inclui aguardando cliente e equipe' },
+      { titulo: 'Em acompanhamento', valor: por.AGUARDANDO_CLIENTE + por.AGUARDANDO_EMPRESA + por.VENDA_CONCLUIDA, nota: 'retorno pendente ou venda concluída' },
+      { titulo: 'Vendas concluídas', valor: por.VENDA_CONCLUIDA, nota: 'etapa atual' },
+    ];
+    const funil = passosFunil.map((p, i) => {
+      const largura = total ? (p.valor / Math.max(1, passosFunil[0].valor)) * 100 : 0;
+      return `<div class="funil-passo"><div class="funil-passo-info"><span><b>${esc(p.titulo)}</b><small>${esc(p.nota)}</small></span><strong>${p.valor}</strong></div><div class="funil-canal"><i class="funil-forma f-${i}" style="width:${largura}%"></i></div></div>`;
+    }).join('');
     const pct = (v) => (v == null ? '—' : v + '%');
     const cv = s.conversao || {};
     const ops = state.oportunidades.map((c) => `<div class="linha"><div><b>${esc(c.nome || fmtTel(c.telefone))}</b><div class="muted">${esc(c.atencaoMotivo || '')}${c.ia && c.ia.proxima_acao ? ' · ' + esc(c.ia.proxima_acao) : ''}</div></div><span class="form-linha">${botaoWhatsApp(c.telefone)}<button class="btn pequeno" data-abrir="${esc(c.telefone)}">Abrir CRM</button></span></div>`).join('') || '<div class="vazio">Nenhuma oportunidade pendente.</div>';
@@ -476,14 +530,14 @@ function textoRelatorio(n) {
     return cabecalho('Visão geral', `Números de ${esc(dataBR(s.dia))} · atualizados em ${quandoSync} (última sincronização)`, '<button class="btn pequeno" data-acao="atualizar">↻ Atualizar</button>') +
       erroBanner() + (state.statsDemo ? '<div class="aviso">Você está vendo dados de <b>demonstração</b>. Remova-os na aba Agente quando quiser.</div>' : '') +
       `<div class="grid kpis">
+        <div class="card kpi"><small>Clientes no CRM</small><b>${total}</b><span>em todas as etapas</span></div>
         <div class="card kpi"><small>Conversas recebidas</small><b>${s.conversasRecebidas ?? '—'}</b><span>no dia</span></div>
         <div class="card kpi"><small>Orçamentos enviados</small><b>${s.orcamentosEnviados ?? '—'}</b><span>no dia</span></div>
-        <div class="card kpi"><small>Vendas (com comprovante)</small><b>${s.vendasConcluidas ?? '—'}</b><span>no dia</span></div>
-        <div class="card kpi"><small>Conversão em 30 dias</small><b>${pct(cv.contatoParaVendaPct)}</b><span>${cv.contatos ?? 0} contatos → ${cv.comVenda ?? 0} vendas</span></div></div>
-      <div class="grid duas">
-        <div class="card"><div class="card-h"><h3>Funil agora</h3><span class="muted">toque numa etapa para ver os clientes</span></div><div class="card-b">${funil}
-          <div class="muted" style="margin-top:12px">Contato → orçamento ${pct(cv.contatoParaOrcamentoPct)} · orçamento → venda ${pct(cv.orcamentoParaVendaPct)}</div></div></div>
-        <div class="card"><div class="card-h"><h3>Oportunidades para acompanhar</h3></div><div class="card-b">${ops}</div></div></div>`;
+        <div class="card kpi"><small>Conversão em 30 dias</small><b>${pct(cv.contatoParaVendaPct)}</b><span>${cv.contatos ?? 0} contatos · ${cv.comVenda ?? 0} vendas</span></div></div>
+      <div class="grid dashboard-graficos">
+        <div class="card"><div class="card-h"><h3>Funil de vendas</h3><span class="muted">acumulado pela etapa atual</span></div><div class="card-b"><div class="funil-visual">${funil}</div><div class="grafico-nota">Clientes em <b>Perdido</b> ficam fora do funil. Clientes em <b>Em análise</b> aparecem apenas na primeira etapa.</div></div></div>
+        <div class="card"><div class="card-h"><h3>Contatos por etapa</h3><span class="muted">estado atual do CRM</span></div><div class="card-b grafico-barras"><svg class="stage-chart" viewBox="0 0 770 246" role="img" aria-label="Gráfico de barras com contatos por etapa">${linhasGrade}${barras}</svg><div class="grafico-nota">${total} contatos distribuídos entre as etapas comerciais.</div></div></div>
+        <div class="card dashboard-oportunidades"><div class="card-h"><h3>Oportunidades para acompanhar</h3><span class="muted">ações pendentes</span></div><div class="card-b">${ops}</div></div></div>`;
   }
 
   function telaClientes() {
@@ -736,6 +790,10 @@ function textoRelatorio(n) {
 
   // ---------- eventos ----------
   function ligarEventos() {
+    document.addEventListener('keydown', (ev) => {
+      if (!ev.target.matches || !ev.target.matches('.grafico-coluna') || !['Enter', ' '].includes(ev.key)) return;
+      ev.preventDefault(); state.filtroEtapa = ev.target.dataset.etapa; state.busca = ''; irPara('clientes', { forcar: true });
+    });
     document.addEventListener('submit', (ev) => {
       if (ev.target.id === 'form-login') return entrar(ev);
       if (ev.target.id === 'form-busca') { ev.preventDefault(); state.busca = document.getElementById('busca').value.trim(); carregarClientes(true, true).then(desenharConteudo); }
