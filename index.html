@@ -157,6 +157,7 @@ body{background:radial-gradient(ellipse at 92% 0%,#fdeef0 0,transparent 30%),var
 .btn:hover{transform:translateY(-1px);box-shadow:0 5px 12px rgba(49,35,39,.08)}
 .btn.whatsapp{color:#276c51;background:#f0f8f3;border-color:#d8ebdf}
 .btn.whatsapp:hover{background:#e5f3e9;border-color:#c8e2d1}
+.mensagem-sugerida{padding:12px 14px;border:1px solid #f2d8dc;background:#fff9fa;border-radius:var(--radius-sm);color:var(--ink-2);line-height:1.65}
 .filtros{align-items:center;padding-bottom:14px;border-bottom:1px solid var(--line)}
 .filtros #busca{flex:1;min-width:min(320px,100%)}
 th{padding:12px;background:#fbf9f8}
@@ -336,7 +337,30 @@ function textoRelatorio(n) {
   const quando = (iso) => (iso ? FMT.format(new Date(iso)) : '—');
   const fmtTel = (t) => { const m = /^55(\d{2})(\d{5})(\d{4})$/.exec(t || ''); return m ? `+55 (${m[1]}) ${m[2]}-${m[3]}` : (/^(imp|bsuid)-/.test(t || '') ? 'sem telefone' : esc(t)); };
   const numeroWhatsApp = (t) => { const n = String(t ?? '').replace(/\D/g, ''); const ddd = Number(n.slice(2, 4)); return /^55\d{10,11}$/.test(n) && ddd >= 11 && ddd <= 99 ? n : null; };
-  const botaoWhatsApp = (t, pequeno = true) => { const n = numeroWhatsApp(t); return n ? `<a class="btn whatsapp${pequeno ? ' pequeno' : ''}" href="https://wa.me/${n}" target="_blank" rel="noopener noreferrer" aria-label="Abrir conversa no WhatsApp">◉ WhatsApp</a>` : ''; };
+  const nomeContato = (c) => {
+    const bruto = String(c?.nome ?? '').trim();
+    const limpo = bruto.replace(/(?:\+?55[\s.-]?)?\(?\d{2}\)?[\s.-]?9?\d{4}[\s.-]?\d{4}/g, '').replace(/\s+/g, ' ').trim();
+    return limpo && !/^(?:\+?\d[\d\s().-]{7,}|(?:imp|bsuid)-[\w-]+)$/i.test(limpo) ? limpo : 'Cliente';
+  };
+  const nomeCurto = (c) => { const nome = nomeContato(c); return nome === 'Cliente' ? '' : nome.split(/\s+/)[0]; };
+  function mensagemWhatsApp(c) {
+    const nome = nomeCurto(c), saudacao = `Oi${nome ? ' ' + nome : ''}! Tudo bem?`, ia = c?.ia || {};
+    const produto = ia.produto_interesse ? ` sobre ${ia.produto_interesse}` : ' sobre o convite';
+    const dias = c?.ultimaInteracaoEm ? Math.max(0, Math.floor((Date.now() - new Date(c.ultimaInteracaoEm).getTime()) / 86400000)) : 0;
+    const followUp = dias >= 1;
+    const textos = {
+      NOVO_CONTATO: `${saudacao} Vi sua mensagem${produto} 😊 Para eu te ajudar, me conta a data da festa e o tema que está pensando?`,
+      EM_ATENDIMENTO: `${saudacao} Estou por aqui para te ajudar${produto}. Você já tem a data e o tema definidos?`,
+      ORCAMENTO_ENVIADO: followUp ? `${saudacao} Passando para fazer um follow-up${produto}: conseguiu analisar o orçamento? Se tiver alguma dúvida ou quiser ajustar algum detalhe, estou à disposição 😊` : `${saudacao} Deu para conferir o orçamento${produto}? Se tiver alguma dúvida, posso te ajudar 😊`,
+      AGUARDANDO_CLIENTE: followUp ? `${saudacao} Como combinamos, estou passando para saber se conseguiu decidir${produto}. Se precisar de mais tempo ou tiver alguma dúvida, fique à vontade para me chamar 😊` : `${saudacao} Fico no aguardo da sua decisão${produto}. Se pintar alguma dúvida, pode me chamar 😊`,
+      AGUARDANDO_EMPRESA: `${saudacao} Estou verificando as informações que você pediu${produto} e te retorno assim que estiver tudo certinho 😊`,
+      VENDA_CONCLUIDA: `${saudacao} Obrigada por confirmar seu pedido${produto}! Se precisar ajustar algum detalhe, pode me chamar 😊`,
+      PERDIDO: `${saudacao} Se ainda estiver procurando${produto}, fico à disposição para ajudar quando quiser.`,
+      EM_ANALISE: `${saudacao} Estou conferindo os detalhes do seu atendimento para te passar a informação correta. Já volto por aqui 😊`,
+    };
+    return textos[c?.etapa] || `${saudacao} Posso te ajudar com alguma informação${produto}?`;
+  }
+  const botaoWhatsApp = (c, pequeno = true) => { const n = numeroWhatsApp(c?.telefone); return n ? `<a class="btn whatsapp${pequeno ? ' pequeno' : ''}" href="https://wa.me/${n}?text=${encodeURIComponent(mensagemWhatsApp(c))}" target="_blank" rel="noopener noreferrer" aria-label="Abrir conversa no WhatsApp com mensagem sugerida">💬 Abrir conversa</a>` : ''; };
   const moeda = (v) => (v == null ? '—' : Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }));
   const etapaHtml = (e) => `<span class="etapa e-${esc(e)}">${esc(NOME[e] || e || 'Sem etapa')}</span>`;
   const buscaNorm = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
@@ -525,7 +549,7 @@ function textoRelatorio(n) {
     }).join('');
     const pct = (v) => (v == null ? '—' : v + '%');
     const cv = s.conversao || {};
-    const ops = state.oportunidades.map((c) => `<div class="linha"><div><b>${esc(c.nome || fmtTel(c.telefone))}</b><div class="muted">${esc(c.atencaoMotivo || '')}${c.ia && c.ia.proxima_acao ? ' · ' + esc(c.ia.proxima_acao) : ''}</div></div><span class="form-linha">${botaoWhatsApp(c.telefone)}<button class="btn pequeno" data-abrir="${esc(c.telefone)}">Abrir CRM</button></span></div>`).join('') || '<div class="vazio">Nenhuma oportunidade pendente.</div>';
+    const ops = state.oportunidades.map((c) => `<div class="linha"><div><b>${esc(nomeContato(c))}</b><div class="muted">${esc(c.atencaoMotivo || '')}${c.ia && c.ia.proxima_acao ? ' · ' + esc(c.ia.proxima_acao) : ''}</div></div><span class="form-linha">${botaoWhatsApp(c)}<button class="btn pequeno" data-abrir="${esc(c.telefone)}">Abrir CRM</button></span></div>`).join('') || '<div class="vazio">Nenhuma oportunidade pendente.</div>';
     const quandoSync = s.atualizadoEm ? quando(s.atualizadoEm) : '—';
     return cabecalho('Visão geral', `Números de ${esc(dataBR(s.dia))} · atualizados em ${quandoSync} (última sincronização)`, '<button class="btn pequeno" data-acao="atualizar">↻ Atualizar</button>') +
       erroBanner() + (state.statsDemo ? '<div class="aviso">Você está vendo dados de <b>demonstração</b>. Remova-os na aba Agente quando quiser.</div>' : '') +
@@ -544,15 +568,15 @@ function textoRelatorio(n) {
     const opcoes = Object.keys(NOME).map((e) => `<option value="${e}"${state.filtroEtapa === e ? ' selected' : ''}>${esc(NOME[e])}</option>`).join('');
     const linhas = state.clientes.map((c) => {
       const flags = ((c.ia && c.ia.flags) || []).map((f) => `<span class="tag alerta">${esc(FLAGS[f] || f)}</span>`).join('');
-      return `<tr class="clicavel" data-abrir="${esc(c.telefone)}"><td><b>${esc(c.nome || '—')}</b>${c.demo ? ' <span class="tag">demo</span>' : ''}<div class="muted">${fmtTel(c.telefone)}</div></td><td>${etapaHtml(c.etapa)}${c.etapaManual ? '<div class="muted">definida pela equipe</div>' : ''}</td><td>${esc((c.ia && c.ia.produto_interesse) || '—')}</td><td>${moeda(c.ia && c.ia.valor_apresentado)}</td><td>${esc((c.ia && c.ia.proxima_acao) || '—')}${flags ? '<div>' + flags + '</div>' : ''}</td><td>${quando(c.ultimaInteracaoEm)}</td><td>${botaoWhatsApp(c.telefone)}</td></tr>`;
+      return `<tr class="clicavel" data-abrir="${esc(c.telefone)}"><td><b>${esc(nomeContato(c))}</b>${c.demo ? ' <span class="tag">demo</span>' : ''}<div class="muted">${fmtTel(c.telefone)}</div>${botaoWhatsApp(c)}</td><td>${etapaHtml(c.etapa)}${c.etapaManual ? '<div class="muted">definida pela equipe</div>' : ''}</td><td>${esc((c.ia && c.ia.produto_interesse) || '—')}</td><td>${moeda(c.ia && c.ia.valor_apresentado)}</td><td>${esc((c.ia && c.ia.proxima_acao) || '—')}${flags ? '<div>' + flags + '</div>' : ''}</td><td>${quando(c.ultimaInteracaoEm)}</td></tr>`;
     }).join('');
     return cabecalho('Clientes', state.busca ? `Resultado da busca por “${esc(state.busca)}”` : 'Ordenados pela última interação', '<button class="btn pequeno" data-acao="atualizar">↻ Atualizar</button>') + erroBanner() +
       `<div class="card"><div class="card-b">
         <form class="filtros" id="form-busca"><input class="input" id="busca" placeholder="Buscar pelo início do nome ou pelo telefone" value="${esc(state.busca)}" autocomplete="off">
           <select class="input" id="filtro-etapa"><option value="">Todas as etapas</option>${opcoes}</select>
           <button class="btn" type="submit">Buscar</button>${state.busca ? '<button class="btn" type="button" data-acao="limpar-busca">Limpar</button>' : ''}</form>
-        <div class="tabela-wrap"><table><thead><tr><th>Cliente</th><th>Etapa</th><th>Produto</th><th>Valor</th><th>Próxima ação</th><th>Última interação</th><th>Contato</th></tr></thead>
-        <tbody>${linhas || '<tr><td colspan="7" class="vazio">Nenhum cliente encontrado.</td></tr>'}</tbody></table></div>
+        <div class="tabela-wrap"><table><thead><tr><th>Cliente / contato</th><th>Etapa</th><th>Produto</th><th>Valor</th><th>Próxima ação</th><th>Última interação</th></tr></thead>
+        <tbody>${linhas || '<tr><td colspan="6" class="vazio">Nenhum cliente encontrado.</td></tr>'}</tbody></table></div>
         ${state.temMais ? '<div style="text-align:center;margin-top:14px"><button class="btn" data-acao="mais">Carregar mais</button></div>' : ''}
         <div class="muted" style="margin-top:10px">${state.clientes.length} cliente(s) na tela. Cada tela lê só o necessário do banco.</div></div></div>`;
   }
@@ -634,16 +658,18 @@ function textoRelatorio(n) {
     const area = document.getElementById('gaveta-area'); if (!area) return;
     if (!c) { area.innerHTML = ''; return; }
     const ia = c.ia || {}; const ev = new Set(ia.evidencias || []);
+    const mensagemSugerida = mensagemWhatsApp(c);
     const opcoes = Object.keys(NOME).map((e) => `<option value="${e}"${c.etapa === e ? ' selected' : ''}>${esc(NOME[e])}</option>`).join('');
     const sugestao = ia.etapa_sugerida && ia.etapa_sugerida !== c.etapa ? `<div class="muted">A IA sugeriu: ${esc(NOME[ia.etapa_sugerida] || ia.etapa_sugerida)}</div>` : '';
     const hist = state.historicoAbrir.map((h) => `<div class="linha"><span>${esc(NOME[h.de] || h.de || '—')} → <b>${esc(NOME[h.para] || h.para)}</b><div class="muted">${h.origem === 'manual' ? 'por ' + esc(h.usuario || 'equipe') : 'IA'} · ${esc(h.motivo || '')}</div></span><span class="muted">${quando(h.em)}</span></div>`).join('') || '<div class="muted">Sem mudanças registradas.</div>';
     const msgs = state.msgsAbrir === null ? '<button class="btn pequeno" data-acao="conversa">Mostrar a conversa original (até 60 mensagens)</button>'
       : (state.msgsAbrir.map((m) => `<div class="msg ${m.from === 'cliente' ? 'cliente' : 'empresa'}"><small>${m.from === 'cliente' ? 'Cliente' : 'Equipe'} · ${quando(m.ts)}${ev.has(m.id) ? ' · ★ prova usada pela IA' : ''}</small>${m.text ? esc(m.text) : '<i>[' + esc(m.type || 'mídia') + ']</i>'}</div>`).join('') || '<div class="muted">Sem mensagens.</div>');
     area.innerHTML = `<div class="sombra" id="sombra"><aside class="gaveta">
-      <div class="linha" style="border:0;padding:0"><div><h3>${esc(c.nome || 'Cliente sem nome')}</h3><div class="muted">${fmtTel(c.telefone)}</div></div><span class="form-linha">${botaoWhatsApp(c.telefone)}<button class="btn pequeno" data-acao="fechar">Fechar</button></span></div>
+      <div class="linha" style="border:0;padding:0"><div><h3>${esc(nomeContato(c))}</h3><div class="muted">${fmtTel(c.telefone)}</div></div><span class="form-linha">${botaoWhatsApp(c)}<button class="btn pequeno" data-acao="fechar">Fechar</button></span></div>
       <div class="sec">${etapaHtml(c.etapa)} ${c.etapaManual ? '<span class="muted">definida pela equipe</span>' : ''} ${ia.confianca != null ? `<span class="muted">· confiança ${Math.round(ia.confianca * 100)}%</span>` : ''}${sugestao}
         <div>${(ia.flags || []).map((f) => `<span class="tag alerta">${esc(FLAGS[f] || f)}</span>`).join('')}</div></div>
       <div class="sec"><h4>Resumo da IA</h4><div>${esc(ia.resumo || 'Ainda sem análise.')}</div></div>
+      <div class="sec"><h4>Sugestão de mensagem · ${esc(NOME[c.etapa] || 'atendimento')}</h4><div class="mensagem-sugerida">${esc(mensagemSugerida)}</div><div class="muted" style="margin-top:7px">A mensagem abre preenchida no WhatsApp; você revisa e decide se envia.</div></div>
       <div class="sec"><h4>Dados</h4><div class="muted">Produto: ${esc(ia.produto_interesse || '—')} · Tema: ${esc(ia.tema_convite || '—')} · Valor: ${moeda(ia.valor_apresentado)} · Próxima ação: ${esc(ia.proxima_acao || '—')}</div></div>
       <div class="sec"><h4>Corrigir etapa</h4><div class="form-linha"><select class="input" id="nova-etapa" style="width:auto">${opcoes}</select><input class="input" id="motivo" placeholder="Motivo (opcional)" style="flex:1;min-width:140px"><button class="btn principal pequeno" data-acao="salvar-etapa">Salvar</button>${c.etapaManual ? '<button class="btn pequeno" data-acao="devolver">Devolver para a IA</button>' : ''}</div></div>
       <div class="sec"><h4>Histórico de mudanças</h4>${hist}</div>
@@ -820,44 +846,4 @@ function textoRelatorio(n) {
         if (alvo.id === 'sombra') { if (ev.target === alvo) { state.abrir = null; desenharGaveta(null); } return; }
         const a = alvo.dataset.acao;
         if (a === 'sair') return auth.signOut();
-        if (a === 'atualizar') return irPara(state.aba, { forcar: true });
-        if (a === 'limpar-busca') { state.busca = ''; await carregarClientes(true, true); return desenharConteudo(); }
-        if (a === 'mais') { await carregarClientes(false); return desenharConteudo(); }
-        if (a === 'fechar') { state.abrir = null; return desenharGaveta(null); }
-        if (a === 'conversa') return carregarConversa();
-        if (a === 'salvar-etapa') return corrigir(state.abrir, document.getElementById('nova-etapa').value, document.getElementById('motivo').value.trim());
-        if (a === 'devolver') return devolver(state.abrir);
-        if (a === 'copiar') { const t = document.getElementById('rel-texto'); if (t && navigator.clipboard) await navigator.clipboard.writeText(t.textContent); return toast('Relatório copiado'); }
-        if (a === 'sync') return enviarComando('sincronizar');
-        if (a === 'ver') return enviarComando('ver');
-        if (a === 'exportar') return enviarComando('exportar');
-        if (a === 'baixar-exportacao') return baixarExportacao(alvo.dataset.comando);
-        if (a === 'demo-on') { if (confirm('Carregar clientes e conversas INVENTADOS para demonstração?')) { await carregarDemo(); return irPara('agente', { forcar: true }); } return; }
-        if (a === 'demo-off') { if (confirm('Remover só os dados de demonstração (marcados "demo")?')) { await removerDemo(); return irPara('agente', { forcar: true }); } return; }
-        if (a === 'importar') return document.getElementById('arquivo').click();
-        if (a === 'importar-analise-arquivo') return document.getElementById('arquivo-analise').click();
-        if (a === 'recalcular') { if (confirm('Isso lê TODOS os clientes (uma leitura por cliente). Continuar?')) { await recalcularFunil(); } return; }
-      } catch (e) { console.error(e); toast('Não foi possível concluir a ação: ' + ((e && (e.code || e.message)) || 'erro desconhecido'), 'erro'); }
-    });
-  }
-
-  function iniciar() {
-    firebase.initializeApp(firebaseConfig);
-    auth = firebase.auth(); db = firebase.firestore(); FV = firebase.firestore.FieldValue; FP = firebase.firestore.FieldPath;
-    ligarEventos();
-    auth.onAuthStateChanged((user) => {
-      state.user = user;
-      if (!user) { pararRelogios(); desenharLogin(); return; }
-      if (user.email !== EMAIL_ADMIN) { desenharBloqueado(user.email); return; }
-      desenharApp();
-      const rota = (location.hash || '').replace('#', '');
-      irPara(ABAS.some((a) => a[0] === rota) ? rota : 'geral'); pollVivo(); iniciarRelogios();
-    });
-  }
-  window.CRM = { _state: state, _irPara: irPara, _corrigir: corrigir, _abrirCliente: abrirCliente, _enviarComando: enviarComando, _carregarDemo: carregarDemo, _removerDemo: removerDemo, _importar: importarResultado, _recalcular: recalcularFunil, _dadosDemo: dadosDemo, _buscar: buscarServidor };
-  iniciar();
-})();
-
-</script>
-</body>
-</html>
+        if (a === 'atualizar') return irPara(state.aba, { forc
