@@ -397,6 +397,9 @@ function textoRelatorio(n) {
   function desenharBloqueado(email) {
     root().innerHTML = `<div class="login"><div class="login-card"><div class="logo"><i>L</i> Luluzices CRM</div><h1>Acesso restrito</h1><p>${esc(email)} não tem acesso a este sistema.</p><button class="btn principal" data-acao="sair">Sair</button></div></div>`;
   }
+  function desenharFalhaInicial(mensagem) {
+    root().innerHTML = `<div class="login"><div class="login-card"><div class="logo"><i>L</i> Luluzices CRM</div><h1>Não foi possível abrir</h1><p>${esc(mensagem)}</p><button class="btn principal" type="button" onclick="location.reload()">Tentar novamente</button></div></div>`;
+  }
   async function entrar(ev) {
     ev.preventDefault();
     const email = document.getElementById('login-email').value.trim(), senha = document.getElementById('login-senha').value;
@@ -846,4 +849,62 @@ function textoRelatorio(n) {
         if (alvo.id === 'sombra') { if (ev.target === alvo) { state.abrir = null; desenharGaveta(null); } return; }
         const a = alvo.dataset.acao;
         if (a === 'sair') return auth.signOut();
-        if (a === 'atualizar') return irPara(state.aba, { forc
+        if (a === 'atualizar') return irPara(state.aba, { forcar: true });
+        if (a === 'limpar-busca') { state.busca = ''; await carregarClientes(true, true); return desenharConteudo(); }
+        if (a === 'mais') { await carregarClientes(false); return desenharConteudo(); }
+        if (a === 'fechar') { state.abrir = null; return desenharGaveta(null); }
+        if (a === 'conversa') return carregarConversa();
+        if (a === 'salvar-etapa') return corrigir(state.abrir, document.getElementById('nova-etapa').value, document.getElementById('motivo').value.trim());
+        if (a === 'devolver') return devolver(state.abrir);
+        if (a === 'copiar') { const t = document.getElementById('rel-texto'); if (t && navigator.clipboard) await navigator.clipboard.writeText(t.textContent); return toast('Relatório copiado'); }
+        if (a === 'sync') return enviarComando('sincronizar');
+        if (a === 'ver') return enviarComando('ver');
+        if (a === 'exportar') return enviarComando('exportar');
+        if (a === 'baixar-exportacao') return baixarExportacao(alvo.dataset.comando);
+        if (a === 'demo-on') { if (confirm('Carregar clientes e conversas INVENTADOS para demonstração?')) { await carregarDemo(); return irPara('agente', { forcar: true }); } return; }
+        if (a === 'demo-off') { if (confirm('Remover só os dados de demonstração (marcados "demo")?')) { await removerDemo(); return irPara('agente', { forcar: true }); } return; }
+        if (a === 'importar') return document.getElementById('arquivo').click();
+        if (a === 'importar-analise-arquivo') return document.getElementById('arquivo-analise').click();
+        if (a === 'recalcular') { if (confirm('Isso lê TODOS os clientes (uma leitura por cliente). Continuar?')) { await recalcularFunil(); } return; }
+      } catch (e) { console.error(e); toast('Não foi possível concluir a ação: ' + ((e && (e.code || e.message)) || 'erro desconhecido'), 'erro'); }
+    });
+  }
+
+  function iniciar() {
+    let resolvido = false;
+    const encerrarEspera = () => { resolvido = true; clearTimeout(espera); };
+    const espera = setTimeout(() => {
+      if (!resolvido) desenharFalhaInicial('A conexão com o Firebase está demorando. Verifique sua internet e tente novamente.');
+    }, 12000);
+    try {
+      if (!window.firebase || typeof firebase.initializeApp !== 'function' || typeof firebase.auth !== 'function' || typeof firebase.firestore !== 'function') {
+        throw new Error('Os arquivos do Firebase não carregaram. Confira a conexão e se o acesso ao Google/Firebase está liberado.');
+      }
+      if (!firebase.apps?.length) firebase.initializeApp(firebaseConfig);
+      auth = firebase.auth(); db = firebase.firestore(); FV = firebase.firestore.FieldValue; FP = firebase.firestore.FieldPath;
+      ligarEventos();
+      auth.onAuthStateChanged((user) => {
+        encerrarEspera();
+        state.user = user;
+        if (!user) { pararRelogios(); desenharLogin(); return; }
+        if (user.email !== EMAIL_ADMIN) { desenharBloqueado(user.email); return; }
+        desenharApp();
+        const rota = (location.hash || '').replace('#', '');
+        irPara(ABAS.some((a) => a[0] === rota) ? rota : 'geral'); pollVivo(); iniciarRelogios();
+      }, (erro) => {
+        encerrarEspera();
+        desenharFalhaInicial(erroTexto(erro));
+      });
+    } catch (erro) {
+      encerrarEspera();
+      console.error('Falha ao iniciar o CRM:', erro);
+      desenharFalhaInicial(erro?.message || 'Ocorreu um erro ao iniciar. Tente recarregar a página.');
+    }
+  }
+  window.CRM = { _state: state, _irPara: irPara, _corrigir: corrigir, _abrirCliente: abrirCliente, _enviarComando: enviarComando, _carregarDemo: carregarDemo, _removerDemo: removerDemo, _importar: importarResultado, _recalcular: recalcularFunil, _dadosDemo: dadosDemo, _buscar: buscarServidor };
+  iniciar();
+})();
+
+</script>
+</body>
+</html>
