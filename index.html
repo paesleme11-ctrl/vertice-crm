@@ -468,9 +468,10 @@ function textoRelatorio(n) {
       const ROT = { pendente: 'Aguardando o agente pegar o pedido…', executando: 'Em andamento…', concluido: 'Concluído', erro: 'Erro', expirado: 'Expirado (o agente estava offline)' };
       const linhas = (c.progresso || []).slice(-6).map((p) => `<div class="muted">${quando(p.em)} · ${esc(p.texto)}</div>`).join('');
       const r = c.resultado;
-      const res = c.status === 'concluido' && r ? `<div style="margin-top:8px">✓ ${esc(r.conversasLidas || 0)} conversas lidas · ${esc(r.mensagensNovas || 0)} mensagens novas · ${esc(r.analisadas || 0)} analisadas${r.modo === 'ver' ? ' <span class="muted">(só leitura: nada foi gravado)</span>' : ''}</div>${(r.avisos || []).map((a) => `<div class="tag alerta">⚠ ${esc(a)}</div>`).join('')}` : '';
+      const rotuloPedido = { ver: 'Só ver', exportar: 'Exportação JSON', 'importar-analises': 'Importação de análise', sincronizar: 'Sincronização' }[c.tipo] || 'Sincronização';
+      const res = c.status === 'concluido' && r ? `<div style="margin-top:8px">${c.tipo === 'exportar' ? `✓ ${esc(r.conversasExportadas || 0)} conversa(s) exportada(s) · lote ${esc(r.loteId || '')}` : c.tipo === 'importar-analises' ? `✓ ${esc(r.sucessos || 0)} importada(s) · ${esc(r.falhas || 0)} falha(s) · ${esc(r.pendentes || 0)} pendente(s)` : `✓ ${esc(r.conversasLidas || 0)} conversas lidas · ${esc(r.mensagensNovas || 0)} mensagens novas · ${esc(r.analisadas || 0)} analisadas${r.modo === 'ver' ? ' <span class="muted">(só leitura: nada foi gravado)</span>' : ''}`}</div>${c.tipo === 'exportar' && r.exportacaoChunks ? `<button class="btn pequeno" data-acao="baixar-exportacao" data-comando="${esc(c.id)}">Baixar arquivo JSON</button>` : ''}${(r.avisos || []).map((a) => `<div class="tag alerta">⚠ ${esc(a)}</div>`).join('')}` : '';
       const err = c.status === 'erro' ? `<div class="tag alerta" style="margin-top:8px">⚠ ${esc(c.erro || 'erro')}</div>` : '';
-      andamento = `<div class="sec"><h4>${esc(c.tipo === 'ver' ? 'Só ver' : 'Sincronização')} · ${esc(ROT[c.status] || c.status)} · ${quando(c.criadoEm)}</h4>${linhas}${res}${err}</div>`;
+      andamento = `<div class="sec"><h4>${esc(rotuloPedido)} · ${esc(ROT[c.status] || c.status)} · ${quando(c.criadoEm)}</h4>${linhas}${res}${err}</div>`;
     }
     return `<div class="linha" style="border:0;padding:0"><div>${pilula}</div><div class="form-linha"><button class="btn principal" id="btn-sync" data-acao="sync"${trava}>🔄 Sincronizar agora</button><button class="btn" data-acao="ver"${trava}>Só ver (sem IA)</button></div></div>${andamento}`;
   }
@@ -489,6 +490,8 @@ function textoRelatorio(n) {
           ${(cfg.avisos && cfg.avisos.length) ? `<div class="aviso" style="margin-top:10px">⚠ <b>Avisos da última sincronização</b><br>${cfg.avisos.map((a) => esc(a)).join('<br>')}</div>` : ''}</div></div>
         <div class="card"><div class="card-h"><h3>Ferramentas</h3></div><div class="card-b">
           <div class="linha"><span>Dados de demonstração<div class="muted">Clientes inventados, marcados “demo”.</div></span><span class="form-linha"><button class="btn pequeno" data-acao="demo-on">${demo ? 'Recarregar' : 'Carregar'}</button><button class="btn pequeno" data-acao="demo-off">Remover</button></span></div>
+          <div class="linha"><span>Conversas para análise<div class="muted">Exporta pendências sem usar Gemini.</div></span><button class="btn pequeno" data-acao="exportar"${!agenteOnline() || comandoAtivo() ? ' disabled' : ''}>Exportar conversas</button></div>
+          <div class="linha"><span>Importar análise JSON<div class="muted">Selecione a resposta da IA; o agente valida e atualiza o CRM.</div></span><span><button class="btn pequeno" data-acao="importar-analise-arquivo"${!agenteOnline() || comandoAtivo() ? ' disabled' : ''}>Escolher JSON</button><input type="file" id="arquivo-analise" accept=".json,application/json" class="hidden"></span></div>
           <div class="linha"><span>Importar resultado (.json)<div class="muted">Arquivo gerado pelo importador de conversas.</div></span><span><button class="btn pequeno" data-acao="importar">Escolher arquivo</button><input type="file" id="arquivo" accept=".json,application/json" class="hidden"></span></div>
           <div class="linha"><span>Recalcular funil<div class="muted">Lê todos os clientes. Use só se os números ficarem estranhos.</div></span><button class="btn pequeno" data-acao="recalcular">Recalcular</button></div></div></div></div>
       <div class="card" style="margin-top:16px"><div class="card-h"><h3>Últimas análises</h3></div><div class="card-b tabela-wrap"><table><thead><tr><th>Quando</th><th>Cliente</th><th>Resultado</th><th>Tokens (entrada / saída)</th><th>Custo</th></tr></thead><tbody>${linhasAn || '<tr><td colspan="5" class="vazio">Nenhuma análise ainda.</td></tr>'}</tbody></table></div></div>`;
@@ -563,15 +566,52 @@ function textoRelatorio(n) {
     c.etapaManual = false; desenharGaveta(c); desenharConteudo(); toast('Devolvido para a IA');
   }
 
-  async function enviarComando(tipo) {
+  function dividirTextoJson(texto, limite = 400000) {
+    const partes = []; let atual = '', bytes = 0; const enc = new TextEncoder();
+    for (const caractere of texto) { const n = enc.encode(caractere).length; if (bytes + n > limite) { partes.push(atual); atual = ''; bytes = 0; } atual += caractere; bytes += n; }
+    if (atual || !partes.length) partes.push(atual); return partes;
+  }
+
+  async function enviarComando(tipo, dadosImportacao = null) {
     await pollVivo();
     if (!agenteOnline()) { toast('O agente do PC está offline. Abra o agente no PC e tente de novo.', 'erro'); return; }
     if (comandoAtivo()) { toast('Já existe uma sincronização em andamento.'); return; }
     const primeira = !(state.cfg && state.cfg.ultimaSincronizacaoEm);
     if (tipo === 'sincronizar' && primeira && !confirm('PRIMEIRA SINCRONIZAÇÃO\n\nAs mensagens serão enviadas ao Gemini para classificação.\n• Chave GRATUITA: o Google pode usar o conteúdo para melhorar produtos dele.\n• Chave de plano pago: o Google informa que não usa para esse fim.\nO nome do cliente é escondido; CPF, e-mail, telefone e links são removidos.\n\nContinuar?')) return;
-    const ref = await db.collection('ic_comandos').add({ tipo, status: 'pendente', criadoEm: new Date().toISOString(), criadoPor: state.user.email || null, confirmouPrivacidade: tipo === 'sincronizar' && primeira, progresso: [] });
+    const ref = db.collection('ic_comandos').doc();
+    const comando = { tipo, status: 'pendente', criadoEm: new Date().toISOString(), criadoPor: state.user.email || null, confirmouPrivacidade: tipo === 'sincronizar' && primeira, progresso: [] };
+    if (tipo === 'importar-analises') {
+      const partes = dividirTextoJson(JSON.stringify(dadosImportacao));
+      for (let i = 0; i < partes.length; i += 400) {
+        const b = db.batch();
+        partes.slice(i, i + 400).forEach((conteudo, j) => { const indice = i + j; b.set(ref.collection('entrada').doc(String(indice).padStart(6, '0')), { indice, conteudo }); });
+        await b.commit();
+      }
+      comando.entradaChunks = partes.length;
+    }
+    await ref.set(comando);
     state.comandos.unshift({ id: ref.id, tipo, status: 'pendente', criadoEm: new Date().toISOString(), progresso: [] });
     observarComando(ref.id); atualizarBarraAgente(); toast('Pedido enviado ao agente');
+  }
+
+  async function baixarExportacao(id) {
+    const snap = await db.collection('ic_comandos').doc(id).collection('exportacao').orderBy('indice', 'asc').get();
+    if (!snap.docs.length) throw new Error('Os dados da exportação não estão mais disponíveis. Peça uma nova exportação.');
+    const texto = snap.docs.map((d) => d.data().conteudo).join('');
+    const lote = JSON.parse(texto);
+    if (lote.schema_version !== 1 || !Array.isArray(lote.conversas)) throw new Error('O arquivo exportado está incompleto ou inválido.');
+    const blob = new Blob([texto], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = `conversas_${String(lote.criado_em || new Date().toISOString()).slice(0, 16).replace(/:/g, '-')}.json`;
+    document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    toast(`Arquivo baixado · ${lote.conversas.length} conversa(s)`);
+  }
+
+  async function importarAnaliseArquivo(arquivo) {
+    let resultado;
+    try { resultado = JSON.parse(await arquivo.text()); } catch { throw new Error('O arquivo selecionado não contém JSON válido.'); }
+    if (!resultado || resultado.schema_version !== 1 || typeof resultado.lote_id !== 'string' || !Array.isArray(resultado.resultados)) throw new Error('Este JSON não segue o formato de retorno das análises.');
+    await enviarComando('importar-analises', resultado);
   }
 
   // ---------- ferramentas: demonstração, importação, recalcular ----------
@@ -657,6 +697,10 @@ function textoRelatorio(n) {
           .catch((e) => toast('Não foi possível importar: ' + ((e && (e.message || e.code)) || 'erro'), 'erro'));
         ev.target.value = '';
       }
+      if (ev.target.id === 'arquivo-analise' && ev.target.files && ev.target.files[0]) {
+        importarAnaliseArquivo(ev.target.files[0]).catch((e) => toast('Não foi possível enviar a análise: ' + ((e && (e.message || e.code)) || 'erro'), 'erro'));
+        ev.target.value = '';
+      }
     });
     document.addEventListener('click', async (ev) => {
       const alvo = ev.target.closest('[data-aba],[data-acao],[data-abrir],[data-etapa],#sombra'); if (!alvo) return;
@@ -677,9 +721,12 @@ function textoRelatorio(n) {
         if (a === 'copiar') { const t = document.getElementById('rel-texto'); if (t && navigator.clipboard) await navigator.clipboard.writeText(t.textContent); return toast('Relatório copiado'); }
         if (a === 'sync') return enviarComando('sincronizar');
         if (a === 'ver') return enviarComando('ver');
+        if (a === 'exportar') return enviarComando('exportar');
+        if (a === 'baixar-exportacao') return baixarExportacao(alvo.dataset.comando);
         if (a === 'demo-on') { if (confirm('Carregar clientes e conversas INVENTADOS para demonstração?')) { await carregarDemo(); return irPara('agente', { forcar: true }); } return; }
         if (a === 'demo-off') { if (confirm('Remover só os dados de demonstração (marcados "demo")?')) { await removerDemo(); return irPara('agente', { forcar: true }); } return; }
         if (a === 'importar') return document.getElementById('arquivo').click();
+        if (a === 'importar-analise-arquivo') return document.getElementById('arquivo-analise').click();
         if (a === 'recalcular') { if (confirm('Isso lê TODOS os clientes (uma leitura por cliente). Continuar?')) { await recalcularFunil(); } return; }
       } catch (e) { console.error(e); toast('Não foi possível concluir a ação: ' + ((e && (e.code || e.message)) || 'erro desconhecido'), 'erro'); }
     });
