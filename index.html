@@ -340,9 +340,12 @@ function textoRelatorio(n) {
   const nomeContato = (c) => {
     const bruto = String(c?.nome ?? '').trim();
     const limpo = bruto.replace(/(?:\+?55[\s.-]?)?\(?\d{2}\)?[\s.-]?9?\d{4}[\s.-]?\d{4}/g, '').replace(/\s+/g, ' ').trim();
-    return limpo && !/^(?:\+?\d[\d\s().-]{7,}|(?:imp|bsuid)-[\w-]+)$/i.test(limpo) ? limpo : 'Cliente';
+    if (limpo && !/^(?:\+?\d[\d\s().-]{7,}|(?:imp|bsuid)-[\w-]+)$/i.test(limpo)) return limpo;
+    const telefone = String(c?.telefone || '').trim();
+    const formatado = /^55(\d{2})(\d{5})(\d{4})$/.exec(telefone);
+    return formatado ? `+55 (${formatado[1]}) ${formatado[2]}-${formatado[3]}` : (telefone && !/^(?:imp|bsuid)-/i.test(telefone) ? telefone : 'Cliente');
   };
-  const nomeCurto = (c) => { const nome = nomeContato(c); return nome === 'Cliente' ? '' : nome.split(/\s+/)[0]; };
+  const nomeCurto = (c) => { const nome = nomeContato(c); return nome === 'Cliente' || nome === fmtTel(c?.telefone) ? '' : nome.split(/\s+/)[0]; };
   function mensagemWhatsApp(c) {
     const nome = nomeCurto(c), saudacao = `Oi${nome ? ' ' + nome : ''}! Tudo bem?`, ia = c?.ia || {};
     const produto = ia.produto_interesse ? ` sobre ${ia.produto_interesse}` : ' sobre o convite';
